@@ -1,3 +1,5 @@
+import appIcon from "../../assets/icons/gentum-app.svg";
+
 const icons = {
   Appearance: "M12 3a9 9 0 1 0 0 18 2 2 0 0 0 1.6-3.2A2.4 2.4 0 0 1 15.5 14H18c5 0 4-11-6-11ZM7 11h.5M10 7.5h.5M15 8h.5M7.5 15h.5",
   Accounts: "M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM2 10h20M6 15h4",
@@ -14,5 +16,28 @@ export function SettingsIcon({ name }: { name: keyof typeof icons }) {
       stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d={icons[name]} />
     </svg>
+  );
+}
+
+const technologies = [
+  "Tauri", "Rust", "React", "TypeScript", "Vite", "Apollo Client", "GraphQL",
+  "Go", "PostgreSQL", "React Hook Form", "Zod", "Vitest", "Playwright",
+];
+
+export function About({ database }: { database: string }) {
+  return (
+    <section className="panel about-settings">
+      <h2><img src={appIcon} alt="" />Gentum Finance</h2>
+      <dl>
+        <div><dt>Version</dt><dd className="app-version">v{__APP_VERSION__}{import.meta.env.DEV ? " (dev)" : ""}</dd></div>
+        <div><dt>Local database</dt><dd className="active-database">{database}</dd></div>
+      </dl>
+      <h3>Credits</h3>
+      <dl>
+        <div><dt>Created by</dt><dd>Matheus Tecchio</dd></div>
+      </dl>
+      <h3>Technologies</h3>
+      <ul className="about-tech">{technologies.map(name => <li key={name}>{name}</li>)}</ul>
+    </section>
   );
 }

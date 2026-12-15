@@ -632,6 +632,8 @@ for (const pinEnabled of [false, true]) {
     await userEvent.click(settings);
     await userEvent.click(screen.getByRole("button", { name: "About" }));
     expect(screen.getByText("My database")).toBeVisible();
+    expect(screen.getByText("Matheus Tecchio")).toBeVisible();
+    expect(screen.queryByText("AI assistance")).not.toBeInTheDocument();
     expect(screen.getByText(`v${__APP_VERSION__} (dev)`)).toBeInTheDocument();
     expect(screen.queryByText(/No PIN|PIN enabled/)).not.toBeInTheDocument();
     expect(screen.queryAllByRole("button", { name: "Lock now" })).toHaveLength(

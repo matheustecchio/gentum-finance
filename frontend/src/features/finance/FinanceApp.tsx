@@ -1,4 +1,4 @@
-import { SettingsIcon } from "./About";
+import { About, SettingsIcon } from "./About";
 import { Appearance } from "./Appearance";
 import { Budgets } from "./Budgets";
 import { Recurring } from "./Recurring";
@@ -633,13 +633,7 @@ function Wallet({
                 )}
                 {settings === "Databases" && <Databases />}
                 {settings === "Security" && <AccessSettings />}
-                {settings === "About" && (
-                  <section className="panel">
-                    <h2>Gentum Finance</h2>
-                    <p>Local database <span className="active-database">{status.databaseName || "My database"}</span></p>
-                    <p>Version <span className="app-version">v{__APP_VERSION__}{import.meta.env.DEV ? " (dev)" : ""}</span></p>
-                  </section>
-                )}
+                {settings === "About" && <About database={status.databaseName || "My database"} />}
               </div>
             </div>
           </dialog>
