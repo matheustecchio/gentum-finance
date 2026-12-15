@@ -708,7 +708,7 @@ summary:hover { color: var(--text); }
   --accent-border: color-mix(in srgb, var(--tint) 65%, var(--canvas));
   --assets: var(--tint);
 }
-:root[data-style]:not([data-style="Classic"]) :is(button, input:not([type="color"]), select, .panel, dialog) {
+:root[data-style]:not([data-style="Classic"]) :is(button:not(.cash-segments button), input:not([type="color"]), select, .panel, dialog) {
   border-radius: var(--curve);
 }
 .appearance { display: grid; gap: 22px; }

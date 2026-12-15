@@ -434,10 +434,10 @@
 .calendar-slot rect[role="button"]:focus { stroke: none; outline: none; }
 .calendar-slot rect[role="button"]:focus-visible { fill: rgb(240 240 240 / 6%); }
 .cash-period-controls { position: relative; display: flex; gap: 10px; max-width: 580px; margin: 12px auto 0; align-items: center; }
-.cash-segments { position: relative; display: flex; flex: 1; min-width: 0; padding: 4px; border-radius: 6px; background: var(--surface-raised); }
-.cash-segments button { position: relative; z-index: 1; flex: 1; width: 25%; min-width: 0; padding: 10px 0; border: 1px solid var(--border); color: var(--muted); background: transparent; border-radius: 4px; }
-.cash-segments button[aria-pressed="true"] { color: var(--text); }
-.cash-segment-indicator { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 4px; background: var(--accent-border); box-shadow: none; transition: transform 300ms cubic-bezier(.22,.68,.18,1), opacity 160ms; }
+.cash-segments { --segment-radius: var(--curve, 4px); position: relative; display: flex; flex: 1; min-width: 0; padding: 4px; border-radius: calc(var(--segment-radius) + 4px); background: var(--surface-raised); }
+.cash-segments button { position: relative; z-index: 1; flex: 1; width: 25%; min-width: 0; padding: 10px 0; border: 1px solid var(--border); color: var(--muted); background: transparent; border-radius: var(--segment-radius); }
+.cash-segments button[aria-pressed="true"] { color: var(--accent-text); border-color: var(--accent-border); }
+.cash-segment-indicator { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: var(--segment-radius); background: var(--accent-surface); box-shadow: none; transition: transform 300ms cubic-bezier(.22,.68,.18,1), opacity 160ms; }
 button.cash-more { flex: 0 0 48px; height: 48px; padding: 0; background: var(--surface-raised); border: 1px solid var(--border); color: var(--text); border-radius: 50%; letter-spacing: 2px; }
 button.cash-more.is-active { background: var(--accent-border); }
 .cash-period-menu { position: absolute; z-index: 5; bottom: calc(100% + 10px); right: 0; display: grid; gap: 6px; padding: 14px; width: 230px; max-width: calc(100vw - 60px); border: 1px solid var(--control-border); border-radius: 8px; background: var(--surface-raised); color: var(--text); box-shadow: none; }
