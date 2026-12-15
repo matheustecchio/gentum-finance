@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 async function nav(page: Page, name: string) {
   const close = page.getByRole("button", { name: "Close settings" });
   if (await close.isVisible()) await close.click();
@@ -40,7 +40,7 @@ async function createCategory(page: Page, name: string, kind: string) {
     .click();
   await expect(page.getByText(name, { exact: true })).toBeVisible();
 }
-async function choose(page: Page, label: string, prefix: string) {
+async function choose(page: Page | Locator, label: string, prefix: string) {
   const select = page.getByLabel(label, { exact: true });
   const option = await select
     .locator("option")
@@ -239,8 +239,9 @@ test("complete local wallet journey: exact money, transfers, budgets, recurrence
   await nav(page, "Recurring");
   await expect(page.locator(".item-list li").filter({ hasText: "Monthly coffee" }).first()).toContainText("Daily wallet · Meals · Expense");
   await nav(page, "Add transaction");
-  await page.getByLabel("Kind", { exact: true }).selectOption("EXPENSE");
-  const renamedCategoryId = await choose(page, "Category (must match kind)", "Meals / Morning coffee");
+  const transaction = page.getByRole("dialog", { name: "Add transaction" });
+  await transaction.getByLabel("Kind", { exact: true }).selectOption("EXPENSE");
+  const renamedCategoryId = await choose(transaction, "Category (must match kind)", "Meals / Morning coffee");
   expect(renamedCategoryId).toBe(categoryId);
   await page.keyboard.press("Escape");
   const other = await browser.newContext();
@@ -396,8 +397,9 @@ test("bounded history, separate recording and category deletion work with keyboa
     ).toBeLessThanOrEqual(width);
     const actionBounds = await add.boundingBox();
     expect(actionBounds!.x + actionBounds!.width).toBeLessThanOrEqual(width);
+    // Transactions stays active after closing the dialog on the second viewport.
     const inactiveBackground = await page
-      .getByRole("button", { name: "Transactions", exact: true })
+      .getByRole("button", { name: "Transfers", exact: true })
       .evaluate((el) => getComputedStyle(el).backgroundColor);
     await expect.poll(() => add.evaluate((el) => getComputedStyle(el).backgroundColor))
       .not.toEqual(inactiveBackground);
