@@ -1,3 +1,4 @@
+import { Appearance } from "./Appearance";
 import { Budgets } from "./Budgets";
 import { Recurring } from "./Recurring";
 import { MAX_CSV_BYTES, useCSVImport } from "./CSVImport";
@@ -169,7 +170,7 @@ const tabs = [
   "Recurring",
   "Import & export",
 ];
-const sections = ["Accounts", "Categories", "Databases", "Security", "About"] as const;
+const sections = ["Appearance", "Accounts", "Categories", "Databases", "Security", "About"] as const;
 type SettingsSection = typeof sections[number];
 
 export function FinanceApp() {
@@ -367,7 +368,7 @@ function Wallet({
             <SvgIcon className="button-icon" src={plusIcon} />Add transaction
           </button>
           <div className="profile">
-            <button aria-haspopup="dialog" onClick={() => openSettings("Accounts")}>
+            <button aria-haspopup="dialog" onClick={() => openSettings("Appearance")}>
               <span aria-hidden="true" className="settings-gear" />Settings
             </button>
             {status.pinEnabled && (
@@ -480,6 +481,7 @@ function Wallet({
               <div className="settings-content" key={settings}>
                 {notice && <p role="status" className="notice">{notice}</p>}
                 {error && <p role="alert" className="error">{error}</p>}
+                {settings === "Appearance" && <Appearance />}
                 {settings === "Accounts" && (
                   <>
                     <PrimaryCurrency />
