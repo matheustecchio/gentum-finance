@@ -168,8 +168,10 @@ const tabs = [
   "Budgets",
   "Recurring",
   "Import & export",
-  "Settings",
 ];
+const sections = ["Accounts", "Categories", "Databases", "Security", "About"] as const;
+type SettingsSection = typeof sections[number];
+
 export function FinanceApp() {
   const [setupDismissed, setSetupDismissed] = useState(false);
   return (
@@ -202,6 +204,24 @@ function Wallet({
   const [tab, setTab] = useState("Analytics");
   const [month] = useState(dublinMonth);
   const [data, setData] = useState<Snapshot>(empty);
+  const [settings, setSettings] = useState<SettingsSection>();
+  const settingsDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = settingsDialog.current;
+    if (settings && dialog && !dialog.open) dialog.showModal();
+  }, [settings]);
+
+  function closeSettings() {
+    settingsDialog.current?.close?.();
+    setSettings(undefined);
+    setNotice("");
+  }
+
+  function openSettings(section: SettingsSection) {
+    setNotice("");
+    setSettings(section);
+  }
+
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [csv, setCsv] = useState("");
@@ -346,32 +366,28 @@ function Wallet({
           >
             <SvgIcon className="button-icon" src={plusIcon} />Add transaction
           </button>
-        </nav>
-        <div className="profile">
-          <small>
-            <span className="active-database">Local database:<br />{status.databaseName || "My database"}</span>
-            <span className="app-version">
-              v{__APP_VERSION__}
-              {import.meta.env.DEV ? " (dev)" : ""}
-            </span>
-          </small>
-          {status.pinEnabled && (
-            <button
-              className="text-button"
-              onClick={async () => {
-                try {
-                  await lock();
-                } catch (e) {
-                  setError(
-                    e instanceof Error ? e.message : "Unable to lock wallet",
-                  );
-                }
-              }}
-            >
-              <SvgIcon className="button-icon" src={exitIcon} />Lock now
+          <div className="profile">
+            <button aria-haspopup="dialog" onClick={() => openSettings("Accounts")}>
+              <span aria-hidden="true" className="settings-gear" />Settings
             </button>
-          )}
-        </div>
+            {status.pinEnabled && (
+              <button
+                className="text-button"
+                onClick={async () => {
+                  try {
+                    await lock();
+                  } catch (e) {
+                    setError(
+                      e instanceof Error ? e.message : "Unable to lock wallet",
+                    );
+                  }
+                }}
+              >
+                <SvgIcon className="button-icon" src={exitIcon} />Lock now
+              </button>
+            )}
+          </div>
+        </nav>
       </aside>
       <main className={tab === "Analytics" ? "analytics-main" : undefined}>
         <header className="page-header">
@@ -381,12 +397,12 @@ function Wallet({
           </div>
 
         </header>
-        {notice && (
+        {!settings && notice && (
           <p role="status" className="notice">
             {notice}
           </p>
         )}
-        {error && (
+        {!settings && error && (
           <p role="alert" className="error">
             {error}
           </p>
@@ -411,7 +427,7 @@ function Wallet({
                 <button
                   onClick={() => {
                     dismissSetup();
-                    setTab("Settings");
+                    openSettings(data.accounts.length ? "Categories" : "Accounts");
                   }}
                 >
                   Open Settings
@@ -425,7 +441,7 @@ function Wallet({
         {tab === "Analytics" && (
           <>
             {loaded && !error && (
-              <OverviewCharts snapshot={data} month={month} onManage={() => setTab("Settings")} />
+              <OverviewCharts snapshot={data} month={month} onManage={() => openSettings("Accounts")} />
             )}
             {!data.accounts.length && (
               <section className="panel empty">
@@ -434,162 +450,197 @@ function Wallet({
                   Create an account, then record your first
                   transaction.
                 </p>
-                <button onClick={() => setTab("Settings")}>
+                <button onClick={() => openSettings("Accounts")}>
                   Create your first account
                 </button>
               </section>
             )}
           </>
         )}
-        {tab === "Settings" && (
-          <>
-            <PrimaryCurrency />
-            <AccountList
-              rows={data.accounts}
-              onCreate={(e) => openCreation("account", e.currentTarget)}
-            />
-            {creating === "account" && (
-              <CreationDialog
-                title="Create account"
-                busy={createBusy}
-                onClose={closeCreation}
-              >
-                <Form
-                  onBusy={setCreateBusy}
-                  title="Add an account"
-                  submit="Create account"
-                  fields={[
-                    { name: "name", label: "Account name" },
-                    {
-                      name: "type",
-                      label: "Account type",
-                      options: [
-                        "CURRENT",
-                        "SAVINGS",
-                        "CASH",
-                        "CREDIT_CARD",
-                      ].map((value) => ({
-                        value,
-                        label: value.replace("_", " "),
-                      })),
-                    },
-                    {
-                      name: "currency",
-                      label: "Currency",
-                      options: currencies,
-                    },
-                    {
-                      name: "initialBalance",
-                      label: "Opening balance",
-                      value: "0.00",
-                    },
-                  ]}
-                  onSubmit={async (values) => {
-                    await graphql(
-                      "mutation Account($input:CreateAccountInput!){createAccount(input:$input){id}}",
-                      {
-                        input: {
-                          ...values,
-                          initialBalance: toCents(values.initialBalance),
-                        },
-                      },
-                    );
-                    setNotice("Account created");
-                    await load();
-                    closeCreation();
-                  }}
-                />
-              </CreationDialog>
-            )}
-          </>
-        )}
-        {tab === "Settings" && (
-          <>
-            {creating === "category" && (
-              <CreationDialog
-                title="Create category"
-                busy={createBusy}
-                onClose={closeCreation}
-              >
-                <Form
-                  onBusy={setCreateBusy}
-                  title="Add a category"
-                  submit="Create category"
-                  fields={[
-                    { name: "name", label: "Category name" },
-                    { name: "kind", label: "Kind", options: kinds },
-                    {
-                      name: "parentId",
-                      label: "Parent category (optional)",
-                      optional: true,
-                      options: options(
-                        data.categories.filter((c) => !c.parentId),
-                      ),
-                    },
-                  ]}
-                  onSubmit={async (values) => {
-                    await save("category", values);
-                    closeCreation();
-                  }}
-                />
-              </CreationDialog>
-            )}
-            {renaming && (
-              <CreationDialog title="Edit category" busy={createBusy} onClose={() => setRenaming(undefined)}>
-                <Form title="Edit category" submit="Save changes" onBusy={setCreateBusy}
-                  fields={[{ name: "name", label: "Category name", value: renaming.name, autoFocus: true }]}
-                  onSubmit={async (values) => {
-                    const name = values.name.trim();
-                    if ([...name].length < 1 || [...name].length > 100) throw new Error("Category name must contain 1–100 characters");
-                    if (data.categories.some(c => c.id !== renaming.id && c.kind === renaming.kind && (c.parentId || "") === (renaming.parentId || "") && c.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase())) throw new Error("A category with this name already exists in this group");
-                    await save("renameCategory", { id: renaming.id, name });
-                    setRenaming(undefined);
-                  }} />
-              </CreationDialog>
-            )}
-            <section className="panel">
-              <div className="section-heading">
-                <h2>Your categories</h2>
-                <button
-                  onClick={(e) => openCreation("category", e.currentTarget)}
-                >
-                  Create category
-                </button>
-              </div>
-              <ul className="item-list category-list">
-                {data.categories.map((c) => (
-                  <li key={c.id}>
-                    <div className="category-identity">
-                      <CategoryColor category={c} />
-                      <strong>{c.path || c.name}</strong>
-                      <span className={`badge category-kind-${c.kind.toLowerCase()}`}>
-                        {c.kind === "INCOME" ? "Income" : "Expense"}
-                      </span>
-                    </div>
-                    <div className="category-actions">
-                    <button className="edit-category" aria-label={`Edit ${c.path || c.name}`} onClick={(e) => { renameTrigger.current = e.currentTarget; setRenaming(c); }}>
-                      <SvgIcon className="button-icon" src={pencilIcon} />
-                    </button>
-                    <button
-                      className="delete-category"
-                      aria-label={`Delete ${c.path || c.name}`}
-                      onClick={(e) => {
-                        deleteTrigger.current = e.currentTarget;
-                        setDeleting(c);
-                        setDeleteError("");
-                      }}
-                    >
-                      <img src={binIcon} alt="" />
-                    </button>
-                    </div>
-                  </li>
+        {settings && (
+          <dialog className="settings-dialog" ref={settingsDialog} aria-labelledby="settings-title"
+            onCancel={event => { if (event.target === event.currentTarget) closeSettings(); }}
+            onClick={event => {
+              if (event.target === event.currentTarget) closeSettings();
+            }}>
+            <div className="settings-layout">
+              <header>
+                <h2 id="settings-title">Settings</h2>
+                <button className="text-button" aria-label="Close settings" onClick={closeSettings}>&times;</button>
+              </header>
+              <nav aria-label="Settings sections">
+                {sections.map(section => section === "Databases" && !status.databaseId ? null : (
+                  <button key={section} className={settings === section ? "active" : ""}
+                    aria-current={settings === section ? "true" : undefined}
+                    onClick={() => openSettings(section)}>
+                    {section}
+                  </button>
                 ))}
-              </ul>
-              {!data.categories.length && <p>No categories yet.</p>}
-            </section>
-          </>
+              </nav>
+              <div className="settings-content" key={settings}>
+                {notice && <p role="status" className="notice">{notice}</p>}
+                {error && <p role="alert" className="error">{error}</p>}
+                {settings === "Accounts" && (
+                  <>
+                    <PrimaryCurrency />
+                    <AccountList
+                      rows={data.accounts}
+                      onCreate={(e) => openCreation("account", e.currentTarget)}
+                    />
+                    {creating === "account" && (
+                      <CreationDialog
+                        title="Create account"
+                        busy={createBusy}
+                        onClose={closeCreation}
+                      >
+                        <Form
+                          onBusy={setCreateBusy}
+                          title="Add an account"
+                          submit="Create account"
+                          fields={[
+                            { name: "name", label: "Account name" },
+                            {
+                              name: "type",
+                              label: "Account type",
+                              options: [
+                                "CURRENT",
+                                "SAVINGS",
+                                "CASH",
+                                "CREDIT_CARD",
+                              ].map((value) => ({
+                                value,
+                                label: value.replace("_", " "),
+                              })),
+                            },
+                            {
+                              name: "currency",
+                              label: "Currency",
+                              options: currencies,
+                            },
+                            {
+                              name: "initialBalance",
+                              label: "Opening balance",
+                              value: "0.00",
+                            },
+                          ]}
+                          onSubmit={async (values) => {
+                            await graphql(
+                              "mutation Account($input:CreateAccountInput!){createAccount(input:$input){id}}",
+                              {
+                                input: {
+                                  ...values,
+                                  initialBalance: toCents(values.initialBalance),
+                                },
+                              },
+                            );
+                            setNotice("Account created");
+                            await load();
+                            closeCreation();
+                          }}
+                        />
+                      </CreationDialog>
+                    )}
+                  </>
+                )}
+                {settings === "Categories" && (
+                  <>
+                    {creating === "category" && (
+                      <CreationDialog
+                        title="Create category"
+                        busy={createBusy}
+                        onClose={closeCreation}
+                      >
+                        <Form
+                          onBusy={setCreateBusy}
+                          title="Add a category"
+                          submit="Create category"
+                          fields={[
+                            { name: "name", label: "Category name" },
+                            { name: "kind", label: "Kind", options: kinds },
+                            {
+                              name: "parentId",
+                              label: "Parent category (optional)",
+                              optional: true,
+                              options: options(
+                                data.categories.filter((c) => !c.parentId),
+                              ),
+                            },
+                          ]}
+                          onSubmit={async (values) => {
+                            await save("category", values);
+                            closeCreation();
+                          }}
+                        />
+                      </CreationDialog>
+                    )}
+                    {renaming && (
+                      <CreationDialog title="Edit category" busy={createBusy} onClose={() => setRenaming(undefined)}>
+                        <Form title="Edit category" submit="Save changes" onBusy={setCreateBusy}
+                          fields={[{ name: "name", label: "Category name", value: renaming.name, autoFocus: true }]}
+                          onSubmit={async (values) => {
+                            const name = values.name.trim();
+                            if ([...name].length < 1 || [...name].length > 100) throw new Error("Category name must contain 1–100 characters");
+                            if (data.categories.some(c => c.id !== renaming.id && c.kind === renaming.kind && (c.parentId || "") === (renaming.parentId || "") && c.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase())) throw new Error("A category with this name already exists in this group");
+                            await save("renameCategory", { id: renaming.id, name });
+                            setRenaming(undefined);
+                          }} />
+                      </CreationDialog>
+                    )}
+                    <section className="panel">
+                      <div className="section-heading">
+                        <h2>Your categories</h2>
+                        <button
+                          onClick={(e) => openCreation("category", e.currentTarget)}
+                        >
+                          Create category
+                        </button>
+                      </div>
+                      <ul className="item-list category-list">
+                        {data.categories.map((c) => (
+                          <li key={c.id}>
+                            <div className="category-identity">
+                              <CategoryColor category={c} />
+                              <strong>{c.path || c.name}</strong>
+                              <span className={`badge category-kind-${c.kind.toLowerCase()}`}>
+                                {c.kind === "INCOME" ? "Income" : "Expense"}
+                              </span>
+                            </div>
+                            <div className="category-actions">
+                            <button className="edit-category" aria-label={`Edit ${c.path || c.name}`} onClick={(e) => { renameTrigger.current = e.currentTarget; setRenaming(c); }}>
+                              <SvgIcon className="button-icon" src={pencilIcon} />
+                            </button>
+                            <button
+                              className="delete-category"
+                              aria-label={`Delete ${c.path || c.name}`}
+                              onClick={(e) => {
+                                deleteTrigger.current = e.currentTarget;
+                                setDeleting(c);
+                                setDeleteError("");
+                              }}
+                            >
+                              <img src={binIcon} alt="" />
+                            </button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                      {!data.categories.length && <p>No categories yet.</p>}
+                    </section>
+                  </>
+                )}
+                {settings === "Databases" && <Databases />}
+                {settings === "Security" && <AccessSettings />}
+                {settings === "About" && (
+                  <section className="panel">
+                    <h2>Gentum Finance</h2>
+                    <p>Local database <span className="active-database">{status.databaseName || "My database"}</span></p>
+                    <p>Version <span className="app-version">v{__APP_VERSION__}{import.meta.env.DEV ? " (dev)" : ""}</span></p>
+                  </section>
+                )}
+              </div>
+            </div>
+          </dialog>
         )}
-        {tab === "Settings" && <>{status.databaseId && <Databases />}<AccessSettings /></>}
         {tab === "Add transaction" && (
           <Form
             title="Record a transaction"

@@ -191,9 +191,11 @@ it("creates a child with same-kind roots without offering manual defaults", asyn
   render(<FinanceApp />);
   await screen.findByRole("heading", { name: "Total Wealth" });
   await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+  await userEvent.click(screen.getByRole("button", { name: "Accounts" }));
   expect(
     screen.getAllByRole("combobox", { name: "Primary currency" }),
   ).toHaveLength(1);
+  await userEvent.click(screen.getByRole("button", { name: "Categories" }));
   await userEvent.click(
     screen.getByRole("button", { name: "Create category" }),
   );
@@ -205,7 +207,7 @@ it("creates a child with same-kind roots without offering manual defaults", asyn
   await userEvent.type(screen.getByLabelText("Category name"), "Utilities");
   await userEvent.selectOptions(parent, "root");
   await userEvent.click(
-    within(screen.getByRole("dialog")).getByRole("button", {
+    within(screen.getByRole("dialog", { name: /^(Create|Delete|Edit)/ })).getByRole("button", {
       name: "Create category",
     }),
   );
@@ -355,15 +357,15 @@ it("separates recording from history, preserves exact cents, resets and refreshe
     "Budgets",
     "Recurring",
     "Import & export",
-    "Settings",
     "Add transaction",
+    "Settings",
   ]);
   expect(
-    add.compareDocumentPosition(screen.getByText(/Local database:/)) &
+    add.compareDocumentPosition(screen.getByRole("button", { name: "Settings" })) &
       Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
   expect(add).toHaveClass("add-transaction");
-  screen.getByRole("button", { name: "Settings" }).focus();
+  screen.getByRole("button", { name: "Import & export" }).focus();
   await userEvent.tab();
   expect(add).toHaveFocus();
   await userEvent.keyboard("{Enter}");
@@ -454,10 +456,11 @@ it("confirms or cancels category deletion and displays server rejection", async 
   render(<FinanceApp />);
   await screen.findByRole("heading", { name: "Total Wealth" });
   await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+  await userEvent.click(screen.getByRole("button", { name: "Categories" }));
   await userEvent.click(
     screen.getByRole("button", { name: "Delete Home / Repairs" }),
   );
-  expect(screen.getByRole("dialog")).toHaveAccessibleName(
+  expect(screen.getByRole("dialog", { name: /^(Create|Delete|Edit)/ })).toHaveAccessibleName(
     "Delete Home / Repairs?",
   );
   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -478,7 +481,7 @@ it("confirms or cancels category deletion and displays server rejection", async 
     screen.getByRole("button", { name: "Delete category" }),
   );
   await screen.findByText("Category deleted");
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(screen.queryByRole("dialog", { name: /^(Create|Delete|Edit)/ })).not.toBeInTheDocument();
   vi.restoreAllMocks();
 });
 
@@ -562,6 +565,7 @@ it("removes deleted categories from history filters and clears the active child"
     "root",
   );
   await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+  await userEvent.click(screen.getByRole("button", { name: "Categories" }));
   await userEvent.click(
     screen.getByRole("button", { name: "Delete Home / Repairs" }),
   );
@@ -623,7 +627,11 @@ for (const pinEnabled of [false, true]) {
       ),
     );
     render(<FinanceApp />);
-    await screen.findByText(/Local database:.*My database/);
+    const settings = await screen.findByRole("button", { name: "Settings" });
+    expect(screen.queryByText("Local database")).toBeNull();
+    await userEvent.click(settings);
+    await userEvent.click(screen.getByRole("button", { name: "About" }));
+    expect(screen.getByText("My database")).toBeVisible();
     expect(screen.getByText(`v${__APP_VERSION__} (dev)`)).toBeInTheDocument();
     expect(screen.queryByText(/No PIN|PIN enabled/)).not.toBeInTheDocument();
     expect(screen.queryAllByRole("button", { name: "Lock now" })).toHaveLength(
@@ -638,19 +646,20 @@ it("renames a category with a prefilled dialog and restores focus on cancel and 
  render(<FinanceApp />);
  await screen.findByRole("heading", { name: "Total Wealth" });
  await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+  await userEvent.click(screen.getByRole("button", { name: "Categories" }));
  const trigger = screen.getByRole("button", { name: "Edit Home / Repairs" });
  await userEvent.click(trigger);
  const input = screen.getByLabelText("Category name");
  expect(input).toHaveValue("Repairs");
  expect(input).toHaveFocus();
- await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+ await userEvent.click(within(screen.getByRole("dialog", { name: /^(Create|Delete|Edit)/ })).getByRole("button", { name: "Cancel" }));
  expect(trigger).toHaveFocus();
  await userEvent.click(trigger);
  await userEvent.clear(screen.getByLabelText("Category name"));
  await userEvent.type(screen.getByLabelText("Category name"), "Maintenance");
  await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
  await screen.findByText("Saved");
- expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+ expect(screen.queryByRole("dialog", { name: /^(Create|Delete|Edit)/ })).not.toBeInTheDocument();
  expect(trigger).toHaveFocus();
  expect(fetcher.mock.calls.some(([,init]) => { const body = JSON.parse(String(init?.body || "{}")); return body.variables?.action === "renameCategory" && body.variables.input.id === "child" && body.variables.input.name === "Maintenance"; })).toBe(true);
 });
@@ -666,6 +675,7 @@ it("retains the rename text after a server error and closes with Escape", async 
  render(<FinanceApp />);
  await screen.findByRole("heading", { name: "Total Wealth" });
  await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+  await userEvent.click(screen.getByRole("button", { name: "Categories" }));
  const trigger = screen.getByRole("button", { name: "Edit Home" });
  await userEvent.click(trigger);
  await userEvent.clear(screen.getByLabelText("Category name"));
@@ -673,8 +683,8 @@ it("retains the rename text after a server error and closes with Escape", async 
  await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
  expect(await screen.findByRole("alert")).toHaveTextContent("already exists");
  expect(screen.getByLabelText("Category name")).toHaveValue("Duplicate");
- fireEvent(screen.getByRole("dialog"), new Event("cancel", { bubbles: true, cancelable: true }));
- expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+ fireEvent(screen.getByRole("dialog", { name: /^(Create|Delete|Edit)/ }), new Event("cancel", { bubbles: true, cancelable: true }));
+ expect(screen.queryByRole("dialog", { name: /^(Create|Delete|Edit)/ })).not.toBeInTheDocument();
  expect(trigger).toHaveFocus();
 });
 

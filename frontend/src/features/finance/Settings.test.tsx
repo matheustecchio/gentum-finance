@@ -138,12 +138,7 @@ for (const kind of ["account", "category"] as const) {
     await userEvent.click(
       screen.getByRole("button", { name: "Create your first account" }),
     );
-    expect(
-      screen.queryByRole("button", { name: "Accounts" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Categories" }),
-    ).not.toBeInTheDocument();
+    if (kind === "category") await userEvent.click(screen.getByRole("button", { name: "Categories" }));
     const trigger = screen.getByRole("button", { name: `Create ${kind}` });
     await userEvent.click(trigger);
     let dialog = screen.getByRole("dialog", { name: `Create ${kind}` });
@@ -186,7 +181,7 @@ for (const kind of ["account", "category"] as const) {
       within(dialog).getByRole("button", { name: `Create ${kind}` }),
     );
     await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      expect(screen.queryByRole("dialog", { name: `Create ${kind}` })).not.toBeInTheDocument(),
     );
     expect(screen.getByText("New fixture")).toBeVisible();
     expect(trigger).toHaveFocus();
@@ -229,6 +224,7 @@ it("keeps setup dismissed through PIN recovery acknowledgement and lock/unlock i
     screen.getByRole("button", { name: "Configure later" }),
   );
   await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+  await userEvent.click(screen.getByRole("button", { name: "Security" }));
   await userEvent.type(screen.getByLabelText("PIN (4 digits)"), "0123");
   await userEvent.type(screen.getByLabelText("Confirm PIN"), "0123");
   await userEvent.click(screen.getByRole("button", { name: "Enable PIN" }));

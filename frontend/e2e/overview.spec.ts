@@ -129,7 +129,7 @@ for (const width of [1280, 390, 320]) {
     }
     await expect(page.locator(".spent-summary .summary-axis span")).toHaveText(months);
     await expect(page.locator(".wealth-summary .summary-axis")).not.toBeEmpty();
-    await expect(page.locator(".profile .active-database")).toContainText("Local database:");
+    await expect(page.locator(".profile .active-database")).toHaveCount(0);
     await expect(page.locator(".page-header .active-database")).toHaveCount(0);
     const wealthBox = (await page.locator(".wealth-summary").boundingBox())!;
     const controlsBox = (await page.locator(".cash-period-controls").boundingBox())!;
