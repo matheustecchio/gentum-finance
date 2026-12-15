@@ -1,3 +1,4 @@
+import { SettingsIcon } from "./About";
 import { Appearance } from "./Appearance";
 import { Budgets } from "./Budgets";
 import { Recurring } from "./Recurring";
@@ -474,7 +475,7 @@ function Wallet({
                   <button key={section} className={settings === section ? "active" : ""}
                     aria-current={settings === section ? "true" : undefined}
                     onClick={() => openSettings(section)}>
-                    {section}
+                    <SettingsIcon name={section} />{section}
                   </button>
                 ))}
               </nav>

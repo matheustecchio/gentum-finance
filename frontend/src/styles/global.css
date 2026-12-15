@@ -839,3 +839,10 @@ summary:hover { color: var(--text); }
   .font-choice option[value="Georgia"] { font-family: Georgia, serif; }
   .font-choice option[value="Consolas"] { font-family: Consolas, monospace; }
 }
+
+.settings-layout > nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.settings-icon { flex: none; width: 18px; height: 18px; }
