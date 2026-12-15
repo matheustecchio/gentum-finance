@@ -31,3 +31,7 @@ export async function saveExport(filename: string, bytes: Uint8Array): Promise<v
   const data = btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
   await invoke("save_export", {filename, data});
 }
+
+export function openLicense() {
+  return invoke<void>("open_license");
+}

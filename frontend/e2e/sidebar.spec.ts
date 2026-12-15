@@ -28,7 +28,7 @@ for (const viewport of [
       await expect(add).toHaveCount(1);
       await expect(nav.getByRole("button")).toHaveText([
         "Analytics", "Transactions", "Transfers",
-        "Budgets", "Recurring", "Import & export", "Settings", "Add transaction",
+        "Budgets", "Recurring", "Import & export", "Add transaction", "Settings", ...(pinEnabled ? ["Lock now"] : []),
       ]);
       await expect(add.locator(".asset-icon")).toBeVisible();
       await expect(add.locator(".asset-icon")).not.toHaveCSS("mask-image", "none");
@@ -39,30 +39,37 @@ for (const viewport of [
         await expect(button).toBeFocused();
         await expect(button).toBeInViewport({ ratio: 1 });
       }
+      await add.focus();
       await expect(add).toHaveCSS("outline-style", "solid");
       await expect(add).toHaveCSS("outline-width", "2px");
       await page.keyboard.press("Enter");
-      await expect(add).toHaveAttribute("aria-current", "page");
+      const transaction = page.getByRole("dialog", { name: "Add transaction" });
+      await expect(transaction).toBeVisible();
+      await expect(transaction.getByRole("heading", { name: "Record a transaction" })).toBeVisible();
+      await expect(transaction.getByLabel("Kind", { exact: true })).toBeFocused();
+      await transaction.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect(add).toBeFocused();
+      await add.click();
+      await page.keyboard.press("Escape");
+      await expect(transaction).toHaveCount(0);
+      await expect(add).toBeFocused();
+      await expect(nav.getByRole("button", { name: "Analytics" })).toHaveAttribute("aria-current", "page");
       const inactiveBackground = await nav.getByRole("button", { name: "Transactions", exact: true })
         .evaluate((el) => getComputedStyle(el).backgroundColor);
       await expect.poll(() => add.evaluate((el) => getComputedStyle(el).backgroundColor))
         .not.toEqual(inactiveBackground);
-      await expect(page.getByRole("heading", { name: "Record a transaction" })).toBeVisible();
       const addBox = (await add.boundingBox())!;
-      await expect(sidebar.locator(".app-version")).toHaveText(`v${version}`);
-      await expect(sidebar.locator(".active-database")).toHaveJSProperty("innerText", "Local database:\nMy database");
-      await expect(sidebar.locator(".profile small")).not.toContainText(/No PIN|PIN enabled/);
-      await expect(sidebar.locator(".app-version")).toHaveCSS("display", "block");
+      await expect(sidebar.locator(".app-version, .active-database")).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Lock now" })).toHaveCount(pinEnabled ? 1 : 0);
       const profileBox = (await sidebar.locator(".profile").boundingBox())!;
       const settingsBox = (await nav.getByRole("button", { name: "Settings", exact: true }).boundingBox())!;
-      expect(profileBox.y).toBeGreaterThan(addBox.y + addBox.height);
+
       if (viewport.width === 1440) {
         expect(profileBox.y + profileBox.height).toBeCloseTo(viewport.height - 32, 0);
         expect(profileBox.y - addBox.y - addBox.height).toBeCloseTo(24, 0);
       }
       if (viewport.width > 850) {
-        expect(addBox.y - settingsBox.y - settingsBox.height).toBeGreaterThanOrEqual(24);
+        expect(settingsBox.y - addBox.y - addBox.height).toBeGreaterThanOrEqual(24);
         await sidebar.locator(".profile").scrollIntoViewIfNeeded();
         const bottom = (await sidebar.locator(".profile").boundingBox())!;
         expect(bottom.y + bottom.height).toBeLessThanOrEqual(viewport.height);
@@ -72,19 +79,37 @@ for (const viewport of [
         expect(profileBox.y + profileBox.height).toBeLessThan(viewport.height);
         expect(await page.locator("body").evaluate((body) => body.scrollWidth)).toBeLessThanOrEqual(viewport.width);
       }
-      if (pinEnabled) {
-        await page.keyboard.press("Tab");
-        await expect(page.getByRole("button", { name: "Lock now" })).toBeFocused();
-        await expect(page.getByRole("button", { name: "Lock now" })).toBeInViewport({ ratio: 1 });
+      const settings = nav.getByRole("button", { name: "Settings", exact: true });
+      await settings.click();
+      const popup = page.getByRole("dialog", { name: "Settings" });
+      if (!pinEnabled) {
+        await popup.getByRole("button", { name: "White" }).click();
+        await popup.getByLabel("Font").selectOption("System Sans");
+        await popup.getByRole("button", { name: "Blue" }).click();
+        await popup.getByRole("button", { name: "Lagoon" }).click();
+        await expect(popup.getByRole("button", { name: "Blue" })).toHaveCSS("color", "rgb(24, 87, 182)");
+        await expect(page.locator("html")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+        await page.reload();
+        await settings.click();
+        await expect(popup.getByLabel("Font")).toHaveValue("System Sans");
+        await expect(popup.getByRole("button", { name: "Blue" })).toHaveAttribute("aria-pressed", "true");
+        await expect(popup.getByRole("button", { name: "Lagoon" })).toHaveAttribute("aria-pressed", "true");
+        await popup.getByRole("button", { name: "System", exact: true }).click();
+        await page.emulateMedia({ colorScheme: "dark" });
+        await expect(page.locator("html")).toHaveCSS("background-color", "rgb(10, 10, 10)");
+        await page.emulateMedia({ colorScheme: "light" });
+        await expect(page.locator("html")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+        await popup.getByRole("button", { name: "Reset defaults" }).click();
+        await expect(popup.getByLabel("Font")).toHaveValue("JetBrains Mono");
+        await expect(popup.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "true");
       }
-      await add.focus();
-      await page.getByRole("button", { name: "Settings", exact: true }).click();
-      await expect(add).not.toHaveAttribute("aria-current");
-      await add.focus();
-      await page.keyboard.press("Space");
-      await expect(add).toHaveAttribute("aria-current", "page");
-      await page.context().setOffline(true);
-      await expect(sidebar.locator(".app-version")).toHaveText(`v${version}`);
+      await popup.getByRole("button", { name: "About" }).click();
+      await expect(popup.locator(".active-database")).toHaveText("My database");
+      await expect(popup.locator(".app-version")).toHaveText(`v${version}`);
+      await page.keyboard.press("Escape");
+      await expect(popup).toHaveCount(0);
+      await expect(settings).toBeFocused();
+      await expect(add).toHaveAttribute("aria-haspopup", "dialog");
     });
   }
 }

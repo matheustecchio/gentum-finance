@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Gentum Finance",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "identifier": "com.gentum.finance",
   "build": {
     "beforeBuildCommand": "npm --prefix frontend run build",

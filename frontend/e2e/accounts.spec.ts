@@ -1,10 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 async function nav(page: Page, name: string) {
+  const close = page.getByRole("button", { name: "Close settings" });
+  if (await close.isVisible()) await close.click();
   await page
     .getByRole("navigation")
     .getByRole("button", { name, exact: true })
     .click();
+  if (name === "Settings") await page.getByRole("button", { name: "Accounts", exact: true }).click();
 }
 async function createAccount(page: Page, name: string, balance = "0.00") {
   await nav(page, "Settings");
@@ -16,7 +19,7 @@ async function createAccount(page: Page, name: string, balance = "0.00") {
   await page.getByLabel("Currency", { exact: true }).selectOption("EUR");
   await page.getByLabel("Opening balance").fill(balance);
   await page
-    .getByRole("dialog")
+    .getByRole("dialog", { name: /^Create/ })
     .getByRole("button", { name: "Create account", exact: true })
     .click();
   await expect(
@@ -25,18 +28,19 @@ async function createAccount(page: Page, name: string, balance = "0.00") {
 }
 async function createCategory(page: Page, name: string, kind: string) {
   await nav(page, "Settings");
+  await page.getByRole("button", { name: "Categories", exact: true }).click();
   await page
     .getByRole("button", { name: "Create category", exact: true })
     .click();
   await page.getByLabel("Category name").fill(name);
   await page.getByLabel("Kind", { exact: true }).selectOption(kind);
   await page
-    .getByRole("dialog")
+    .getByRole("dialog", { name: /^Create/ })
     .getByRole("button", { name: "Create category" })
     .click();
   await expect(page.getByText(name, { exact: true })).toBeVisible();
 }
-async function choose(page: Page, label: string, prefix: string) {
+async function choose(page: Page | Locator, label: string, prefix: string) {
   const select = page.getByLabel(label, { exact: true });
   const option = await select
     .locator("option")
@@ -93,6 +97,7 @@ test("complete local wallet journey: exact money, transfers, budgets, recurrence
   await createCategory(page, "Food", "EXPENSE");
   await createCategory(page, "Salary", "INCOME");
   await nav(page, "Settings");
+  await page.getByRole("button", { name: "Categories", exact: true }).click();
   await expect(page.getByRole("button", { name: "Add categories", exact: true })).toHaveCount(0);
   await expect(page.getByText("Vacations", { exact: true })).toBeVisible();
   await expect(page.getByText("Miscellaneous", { exact: true })).toBeVisible();
@@ -106,7 +111,7 @@ test("complete local wallet journey: exact money, transfers, budgets, recurrence
   await page.getByLabel("Kind", { exact: true }).selectOption("EXPENSE");
   await choose(page, "Parent category (optional)", "Food");
   await page
-    .getByRole("dialog")
+    .getByRole("dialog", { name: /^Create/ })
     .getByRole("button", { name: "Create category" })
     .click();
   await expect(
@@ -204,6 +209,7 @@ test("complete local wallet journey: exact money, transfers, budgets, recurrence
   await expect(page.getByText("31% used")).toBeVisible();
   // Rename linked categories through the same dialog used by Settings.
   await nav(page, "Settings");
+  await page.getByRole("button", { name: "Categories", exact: true }).click();
   const childRename = page.getByRole("button", { name: "Edit Food / Coffee shop", exact: true });
   await childRename.click();
   const renameDialog = page.getByRole("dialog", { name: "Edit category", exact: true });
@@ -233,9 +239,11 @@ test("complete local wallet journey: exact money, transfers, budgets, recurrence
   await nav(page, "Recurring");
   await expect(page.locator(".item-list li").filter({ hasText: "Monthly coffee" }).first()).toContainText("Daily wallet · Meals · Expense");
   await nav(page, "Add transaction");
-  await page.getByLabel("Kind", { exact: true }).selectOption("EXPENSE");
-  const renamedCategoryId = await choose(page, "Category (must match kind)", "Meals / Morning coffee");
+  const transaction = page.getByRole("dialog", { name: "Add transaction" });
+  await transaction.getByLabel("Kind", { exact: true }).selectOption("EXPENSE");
+  const renamedCategoryId = await choose(transaction, "Category (must match kind)", "Meals / Morning coffee");
   expect(renamedCategoryId).toBe(categoryId);
+  await page.keyboard.press("Escape");
   const other = await browser.newContext();
   const isolated = await other.newPage();
   await isolated.goto(new URL("/", page.url()).toString());
@@ -256,6 +264,7 @@ test("complete local wallet journey: exact money, transfers, budgets, recurrence
   await expect(page.getByText("Daily wallet", { exact: true })).toBeVisible();
   await expect(page.getByText("€89.69", { exact: true })).toBeVisible();
   await nav(page, "Settings");
+  await page.getByRole("button", { name: "Security", exact: true }).click();
   await page.getByLabel("Current PIN").fill("0123");
   await page.getByLabel("New PIN").fill("2345");
   await page.getByLabel("Confirm PIN").fill("2345");
@@ -283,6 +292,7 @@ test("complete local wallet journey: exact money, transfers, budgets, recurrence
   await nav(page, "Settings");
   await expect(page.getByText("Daily wallet", { exact: true })).toBeVisible();
   await nav(page, "Settings");
+  await page.getByRole("button", { name: "Security", exact: true }).click();
   await page.getByRole("button", { name: "Use without a PIN" }).click();
   await page.getByLabel("Current PIN").fill("5678");
   await page.getByRole("button", { name: "Disable PIN", exact: true }).click();
@@ -378,7 +388,8 @@ test("bounded history, separate recording and category deletion work with keyboa
     await expect(
       page.getByRole("heading", { name: "Record a transaction" }),
     ).toBeVisible();
-    await expect(add).toHaveAttribute("aria-current", "page");
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(add).toBeFocused();
     await expect(add.locator(".asset-icon")).toBeVisible();
     await expect(add.locator(".asset-icon")).not.toHaveCSS("mask-image", "none");
     expect(
@@ -386,8 +397,9 @@ test("bounded history, separate recording and category deletion work with keyboa
     ).toBeLessThanOrEqual(width);
     const actionBounds = await add.boundingBox();
     expect(actionBounds!.x + actionBounds!.width).toBeLessThanOrEqual(width);
+    // Transactions stays active after closing the dialog on the second viewport.
     const inactiveBackground = await page
-      .getByRole("button", { name: "Transactions", exact: true })
+      .getByRole("button", { name: "Transfers", exact: true })
       .evaluate((el) => getComputedStyle(el).backgroundColor);
     await expect.poll(() => add.evaluate((el) => getComputedStyle(el).backgroundColor))
       .not.toEqual(inactiveBackground);
@@ -440,13 +452,14 @@ test("bounded history, separate recording and category deletion work with keyboa
     });
   }
   await nav(page, "Settings");
+  await page.getByRole("button", { name: "Categories", exact: true }).click();
   await page
     .getByRole("button", { name: "Create category", exact: true })
     .click();
   await page.getByLabel("Category name").fill("Delete fixture");
   await page.getByLabel("Kind", { exact: true }).selectOption("EXPENSE");
   await page
-    .getByRole("dialog")
+    .getByRole("dialog", { name: /^Create/ })
     .getByRole("button", { name: "Create category" })
     .click();
   const del = page.getByRole("button", {
@@ -455,7 +468,7 @@ test("bounded history, separate recording and category deletion work with keyboa
   });
   await del.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog")).toHaveAccessibleName(
+  await expect(page.getByRole("dialog", { name: /^Delete/ })).toHaveAccessibleName(
     "Delete Delete fixture?",
   );
   await page.keyboard.press("Escape");
@@ -474,7 +487,7 @@ test("bounded history, separate recording and category deletion work with keyboa
   await page
     .getByRole("button", { name: "Delete category", exact: true })
     .click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+  await expect(page.getByRole("dialog", { name: /^Delete/ }).getByRole("alert")).toContainText(
     "Category is used",
   );
   await page.getByRole("button", { name: "Cancel", exact: true }).click();

@@ -12,7 +12,7 @@ test('version comes from package metadata and stays embedded in built output', a
     for (const path of ['src', 'index.html', 'vite.config.ts', 'package.json']) {
       await cp(resolve(path), join(fixture, path), { recursive: true });
     }
-    await symlink(resolve('node_modules'), join(fixture, 'node_modules'));
+    await symlink(resolve('node_modules'), join(fixture, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
     const packagePath = join(fixture, 'package.json');
     const metadata = JSON.parse(await readFile(packagePath, 'utf8'));
     const setVersion = async (version) => writeFile(packagePath, JSON.stringify({ ...metadata, version }));

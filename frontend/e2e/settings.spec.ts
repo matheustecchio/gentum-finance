@@ -74,10 +74,8 @@ for (const width of [1280, 390]) {
     await expect(
       page.getByRole("heading", { name: "Your accounts" }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Your categories" }),
-    ).toBeVisible();
     for (const kind of ["account", "category"]) {
+      if (kind === "category") await page.getByRole("button", { name: "Categories", exact: true }).click();
       const trigger = page.getByRole("button", {
         name: `Create ${kind}`,
         exact: true,
