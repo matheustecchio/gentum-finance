@@ -66,7 +66,7 @@ export function Appearance() {
       </fieldset>
       <label className="font-choice">Font
         <select value={values.font} onChange={event => update({ font: event.target.value as Preferences["font"] })}>
-          {fonts.map(font => <option key={font}>{font}</option>)}
+          {fonts.map(font => <option key={font} value={font}>{font}</option>)}
         </select>
       </label>
       <fieldset>

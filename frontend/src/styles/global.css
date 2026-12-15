@@ -767,3 +767,75 @@ summary:hover { color: var(--text); }
 }
 .appearance .accent-options button[aria-pressed]:first-child { min-width: 72px; }
 .accent-options span { width: 23px; height: 23px; border-radius: 50%; background: var(--tint); }
+
+/* Keep native keyboard, form and accessibility behavior. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+  select, select::picker(select) {
+    appearance: base-select;
+    color: var(--text);
+    font: inherit;
+  }
+  select {
+    align-items: center;
+    gap: 12px;
+    background: var(--surface-raised);
+    border-color: color-mix(in srgb, var(--control-border) 55%, var(--border));
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  select:enabled:hover { border-color: var(--accent-border); }
+  select:focus-visible, select:open {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+  }
+  select::picker-icon {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: -4px 4px 0 auto;
+    border: solid var(--muted);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  select:open::picker-icon {
+    transform: rotate(225deg);
+    margin-top: 4px;
+    border-color: var(--accent);
+  }
+  select::picker(select) {
+    margin-block: 6px;
+    padding: 5px;
+    max-height: min(340px, 45dvh);
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: clamp(8px, var(--curve, 12px), 14px);
+    box-shadow: 0 10px 32px rgb(0 0 0 / 22%), 0 2px 6px rgb(0 0 0 / 10%);
+    scrollbar-width: thin;
+  }
+  select option {
+    gap: 12px;
+    padding: 8px 11px;
+    min-height: 38px;
+    border-radius: 7px;
+    color: var(--text);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--accent);
+    font-family: system-ui, sans-serif;
+    font-weight: 700;
+  }
+  select option:checked { background: var(--accent-surface); color: var(--accent-text); }
+  select option:enabled:hover, select option:focus-visible { background: var(--surface-hover); }
+  select option:focus-visible { outline: 1px solid var(--accent-border); outline-offset: -1px; }
+  select option:disabled { color: var(--muted); cursor: default; }
+  .font-choice option[value="JetBrains Mono"] { font-family: "JetBrains Mono", monospace; }
+  .font-choice option[value="System Sans"] { font-family: system-ui, sans-serif; }
+  .font-choice option[value="Georgia"] { font-family: Georgia, serif; }
+  .font-choice option[value="Consolas"] { font-family: Consolas, monospace; }
+}
