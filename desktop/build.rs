@@ -4,6 +4,7 @@ fn main() {
             "backend_start",
             "backend_request",
             "save_export",
+            "open_license",
         ]),
     ))
     .expect("Unable to build desktop permissions");

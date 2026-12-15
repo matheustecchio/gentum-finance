@@ -241,6 +241,29 @@ async fn save_export(app: tauri::AppHandle, filename: String, data: String) -> R
     Ok(())
 }
 
+// Keep external navigation out of the wallet and accept no renderer-supplied URL.
+#[tauri::command]
+async fn open_license() -> Result<(), String> {
+    const LICENSE: &str = "https://github.com/matheustecchio/gentum-finance/blob/main/LICENSE";
+    #[cfg(target_os = "windows")]
+    let mut browser = {
+        let mut command = Command::new("rundll32.exe");
+        command.arg("url.dll,FileProtocolHandler");
+        command
+    };
+    #[cfg(target_os = "macos")]
+    let mut browser = Command::new("open");
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    let mut browser = Command::new("xdg-open");
+
+    let status = browser.arg(LICENSE).status().await.map_err(|e| e.to_string())?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err("Could not open the project license".into())
+    }
+}
+
 fn main() {
     let app = tauri::Builder::default()
         .plugin(
@@ -269,7 +292,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             backend_start,
             backend_request,
-            save_export
+            save_export,
+            open_license
         ])
         .build(tauri::generate_context!())
         .expect("Unable to open Gentum Finance");

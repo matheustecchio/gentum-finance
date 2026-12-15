@@ -24,7 +24,7 @@ GraphQL preserves typed accounts and uses the documented `FinanceData` JSON scal
 
 ## Local access
 
-The renderer invokes `backend_start`, `backend_request` and `save_export` through Tauri. Only the trusted main window has those capabilities. Rust checks operation paths, methods, headers and payload size before writing a correlated JSON line to the bundled Go process. Responses are serialized and bounded by a timeout.
+The renderer invokes `backend_start`, `backend_request`, `save_export` and `open_license` through Tauri. The license command opens a fixed GitHub URL in the default browser and takes no renderer arguments. Only the trusted main window has those capabilities. Rust checks operation paths, methods, headers and payload size before writing a correlated JSON line to the bundled Go process. Responses are serialized and bounded by a timeout.
 
 `backend/internal/desktop` dispatches allowed operations to the existing authenticated handlers in memory. It supplies the trusted internal Origin and JSON content type, manages a private cookie jar and returns only safe response headers. Session cookies never reach JavaScript. Only the selected-ledger cookie persists across launches; PIN sessions do not.
 

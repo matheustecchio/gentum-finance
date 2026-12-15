@@ -840,7 +840,7 @@ summary:hover { color: var(--text); }
   .font-choice option[value="Consolas"] { font-family: Consolas, monospace; }
 }
 
-.settings-layout > nav button {
+.settings-layout > nav button, .license-link {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -859,6 +859,8 @@ summary:hover { color: var(--text); }
 }
 .about-settings dt { color: var(--muted); }
 .about-settings dd { margin: 0; overflow-wrap: anywhere; }
+.license-link { color: var(--accent-text); text-underline-offset: 4px; }
+.license-link:hover { color: var(--accent); }
 .about-tech { display: flex; flex-wrap: wrap; gap: 7px; padding: 0; list-style: none; }
 .about-tech li { background: var(--surface-raised); border: 1px solid var(--border); padding: 4px 10px; border-radius: 7px; font-size: .8rem; }
 @media (max-width: 560px) {

@@ -634,6 +634,9 @@ for (const pinEnabled of [false, true]) {
     expect(screen.getByText("My database")).toBeVisible();
     expect(screen.getByText("Matheus Tecchio")).toBeVisible();
     expect(screen.queryByText("AI assistance")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "MIT License on GitHub" })).toHaveAttribute(
+      "href", "https://github.com/matheustecchio/gentum-finance/blob/main/LICENSE",
+    );
     expect(screen.getByText(`v${__APP_VERSION__} (dev)`)).toBeInTheDocument();
     expect(screen.queryByText(/No PIN|PIN enabled/)).not.toBeInTheDocument();
     expect(screen.queryAllByRole("button", { name: "Lock now" })).toHaveLength(

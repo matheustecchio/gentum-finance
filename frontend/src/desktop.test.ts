@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const native = vi.hoisted(() => ({ invoke: vi.fn(), isTauri: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => native);
-import { desktopFetch, saveExport, startBackend } from "./desktop";
+import { desktopFetch, openLicense, saveExport, startBackend } from "./desktop";
 
 describe("desktop boundary", () => {
   beforeEach(() => { vi.stubEnv("MODE", "production"); native.isTauri.mockReturnValue(true); native.invoke.mockReset(); });
   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+  it("opens only the built-in project license without passing a URL", async () => {
+    await openLicense();
+    expect(native.invoke).toHaveBeenCalledWith("open_license");
+  });
   it("uses private native IPC for JSON requests", async () => {
     const network = vi.fn(); vi.stubGlobal("fetch", network);
     native.invoke.mockResolvedValue({status:200,headers:{"content-type":"application/json"},body:'{"ok":true}'});

@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { openLicense } from "../../desktop";
 import appIcon from "../../assets/icons/gentum-app.svg";
 
 const icons = {
@@ -25,12 +27,28 @@ const technologies = [
 ];
 
 export function About({ database }: { database: string }) {
+  const [failed, setFailed] = useState(false);
   return (
     <section className="panel about-settings">
       <h2><img src={appIcon} alt="" />Gentum Finance</h2>
       <dl>
         <div><dt>Version</dt><dd className="app-version">v{__APP_VERSION__}{import.meta.env.DEV ? " (dev)" : ""}</dd></div>
         <div><dt>Local database</dt><dd className="active-database">{database}</dd></div>
+        <div>
+          <dt>License</dt>
+          <dd>
+            <a className="license-link" href="https://github.com/matheustecchio/gentum-finance/blob/main/LICENSE"
+              target="_blank" rel="noopener noreferrer" onClick={event => {
+                if (import.meta.env.MODE === "test") return;
+                event.preventDefault();
+                setFailed(false);
+                void openLicense().catch(() => setFailed(true));
+              }}>
+              MIT License on GitHub <SettingsIcon name="External" />
+            </a>
+            {failed && <small role="alert">Could not open your browser. Copy the link to view the license.</small>}
+          </dd>
+        </div>
       </dl>
       <h3>Credits</h3>
       <dl>
