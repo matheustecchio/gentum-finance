@@ -18,15 +18,17 @@ input.category-color {
   width: 26px;
   height: 26px;
   min-height: 0;
-  padding: 2px;
+  padding: 0;
+  overflow: hidden;
+  appearance: none;
   border: 1px solid var(--control-border);
-  border-radius: 4px;
+  border-radius: 50%;
   background: var(--surface-raised);
   cursor: pointer;
 }
 .category-color::-webkit-color-swatch-wrapper { padding: 0; }
-.category-color::-webkit-color-swatch { border: 0; border-radius: 2px; }
-.category-color::-moz-color-swatch { border: 0; border-radius: 2px; }
+.category-color::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.category-color::-moz-color-swatch { border: 0; border-radius: 50%; }
 .category-color:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .category-actions { display: flex; gap: 4px; }
