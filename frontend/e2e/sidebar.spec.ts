@@ -75,11 +75,14 @@ for (const viewport of [
       if (!pinEnabled) {
         await popup.getByRole("button", { name: "White" }).click();
         await popup.getByLabel("Font").selectOption("System Sans");
+        await popup.getByRole("button", { name: "Blue" }).click();
         await popup.getByRole("button", { name: "Lagoon" }).click();
+        await expect(popup.getByRole("button", { name: "Blue" })).toHaveCSS("color", "rgb(24, 87, 182)");
         await expect(page.locator("html")).toHaveCSS("background-color", "rgb(255, 255, 255)");
         await page.reload();
         await settings.click();
         await expect(popup.getByLabel("Font")).toHaveValue("System Sans");
+        await expect(popup.getByRole("button", { name: "Blue" })).toHaveAttribute("aria-pressed", "true");
         await expect(popup.getByRole("button", { name: "Lagoon" })).toHaveAttribute("aria-pressed", "true");
         await popup.getByRole("button", { name: "System", exact: true }).click();
         await page.emulateMedia({ colorScheme: "dark" });
@@ -88,6 +91,7 @@ for (const viewport of [
         await expect(page.locator("html")).toHaveCSS("background-color", "rgb(255, 255, 255)");
         await popup.getByRole("button", { name: "Reset defaults" }).click();
         await expect(popup.getByLabel("Font")).toHaveValue("JetBrains Mono");
+        await expect(popup.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "true");
       }
       await popup.getByRole("button", { name: "About" }).click();
       await expect(popup.locator(".active-database")).toHaveText("My database");

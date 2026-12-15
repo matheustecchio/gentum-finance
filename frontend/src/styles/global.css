@@ -691,7 +691,16 @@ summary:hover { color: var(--text); }
 [data-style="Lagoon"] { --tint: light-dark(#006859, #65e0cb); --curve: 16px; }
 [data-style="Iris"] { --tint: light-dark(#5842ad, #c2acff); --curve: 10px; }
 [data-style="Amber"] { --tint: light-dark(#8d4700, #ffc070); --curve: 2px; }
-:root[data-style]:not([data-style="Classic"]) {
+[data-accent="Graphite"] { --tint: light-dark(#424955, #d3d9e3); }
+[data-accent="Blue"] { --tint: light-dark(#1857b6, #85baff); }
+[data-accent="Teal"] { --tint: light-dark(#006859, #65e0cb); }
+[data-accent="Green"] { --tint: light-dark(#39690e, #a5db70); }
+[data-accent="Gold"] { --tint: light-dark(#765800, #f3cf5a); }
+[data-accent="Orange"] { --tint: light-dark(#a03f00, #ffa469); }
+[data-accent="Rose"] { --tint: light-dark(#ac2158, #ff90b7); }
+[data-accent="Violet"] { --tint: light-dark(#6437b5, #c2acff); }
+:root[data-style]:not([data-style="Classic"]),
+:root[data-accent]:not([data-accent="Auto"]) {
   --accent: var(--tint);
   --accent-text: var(--tint);
   --accent-surface: color-mix(in srgb, var(--tint) 13%, var(--surface));
@@ -746,3 +755,15 @@ summary:hover { color: var(--text); }
   .theme-options { gap: 6px; }
   .theme-preview { height: 55px; }
 }
+
+.accent-options { display: flex; gap: 8px; flex-wrap: wrap; }
+.appearance .accent-options button[aria-pressed] {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 6px;
+  border-radius: 20px;
+}
+.appearance .accent-options button[aria-pressed]:first-child { min-width: 72px; }
+.accent-options span { width: 23px; height: 23px; border-radius: 50%; background: var(--tint); }

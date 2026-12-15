@@ -3,18 +3,21 @@ import { useState } from "react";
 const themes = ["Black", "White", "System"] as const;
 const fonts = ["JetBrains Mono", "System Sans", "Georgia", "Consolas"] as const;
 const styles = ["Classic", "Lagoon", "Iris", "Amber"] as const;
+const accents = ["Auto", "Graphite", "Blue", "Teal", "Green", "Gold", "Orange", "Rose", "Violet"] as const;
 type Preferences = {
+  accent: typeof accents[number];
   theme: typeof themes[number];
   font: typeof fonts[number];
   style: typeof styles[number];
 };
-const defaults: Preferences = { theme: "Black", font: "JetBrains Mono", style: "Classic" };
+const defaults: Preferences = { theme: "Black", font: "JetBrains Mono", style: "Classic", accent: "Auto" };
 const key = "gentum:appearance";
 
 export function readAppearance(): Preferences {
   try {
     const saved = JSON.parse(localStorage.getItem(key) || "{}");
     return {
+      accent: accents.find(value => value === saved.accent) ?? defaults.accent,
       theme: themes.find(value => value === saved.theme) ?? defaults.theme,
       font: fonts.find(value => value === saved.font) ?? defaults.font,
       style: styles.find(value => value === saved.style) ?? defaults.style,
@@ -24,8 +27,8 @@ export function readAppearance(): Preferences {
   }
 }
 
-export function applyAppearance({ theme, font, style }: Preferences) {
-  Object.assign(document.documentElement.dataset, { theme, font, style });
+export function applyAppearance({ theme, font, style, accent }: Preferences) {
+  Object.assign(document.documentElement.dataset, { theme, font, style, accent });
 }
 
 export function Appearance() {
@@ -72,6 +75,18 @@ export function Appearance() {
           {styles.map(style => (
             <button key={style} data-swatch={style} aria-pressed={values.style === style}
               onClick={() => update({ style })}>{style}</button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Accent color</legend>
+        <div className="accent-options">
+          {accents.map(accent => (
+            <button key={accent} data-accent={accent} title={accent === "Auto" ? "Use the style color" : accent}
+              aria-label={accent} aria-pressed={values.accent === accent}
+              onClick={() => update({ accent })}>
+              {accent === "Auto" ? "Auto" : <span aria-hidden="true" />}
+            </button>
           ))}
         </div>
       </fieldset>
