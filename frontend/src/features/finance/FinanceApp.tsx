@@ -317,7 +317,7 @@ function Wallet({
       ...(row.kind ? { kind: row.kind } : {}),
       label:
         (row.path || row.name) +
-        (row.currency ? ` · ${row.currency}` : ` · ${row.kind.toLowerCase()}`),
+        (row.currency ? ` · ${row.currency}` : ""),
     }));
   const account = (id: string) =>
     data.accounts.find((a) => a.id === id)?.name ?? id;

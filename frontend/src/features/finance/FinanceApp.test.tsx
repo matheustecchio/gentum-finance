@@ -238,6 +238,7 @@ it("filters transaction and recurring category paths by kind and shows direct sp
     expect(
       screen.getByLabelText("Category (must match kind)"),
     ).toHaveTextContent("Home / Repairs");
+    expect(screen.getByRole("option", { name: "Home / Repairs" })).toBeInTheDocument();
     expect(
       screen.getByLabelText("Category (must match kind)"),
     ).not.toHaveTextContent("Wages");
@@ -248,6 +249,7 @@ it("filters transaction and recurring category paths by kind and shows direct sp
     expect(
       screen.getByLabelText("Category (must match kind)"),
     ).toHaveTextContent("Income / Wages");
+    expect(screen.getByRole("option", { name: "Income / Wages" })).toBeInTheDocument();
     expect(
       screen.getByLabelText("Category (must match kind)"),
     ).not.toHaveTextContent("Repairs");
