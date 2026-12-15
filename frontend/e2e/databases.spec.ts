@@ -1,9 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
-async function settings(page: Page) {
-  if (await page.getByRole("dialog", { name: "Settings" }).isVisible()) return;
-  await page.getByRole("navigation").getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("button", { name: "Databases", exact: true }).click();
+
+async function openDatabases(page: Page, expectedName: string) {
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+  // The server can switch databases before React unmounts the previous wallet.
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Main navigation" })
+    .getByRole("button", { name: "Settings", exact: true }).click();
+  await dialog.getByRole("button", { name: "Databases", exact: true }).click();
+  const active = dialog.getByRole("listitem").filter({
+    has: page.getByRole("button", { name: "Selected", exact: true }),
+  });
+  await expect(active.getByText(expectedName, { exact: true })).toBeVisible();
 }
+
 test("separate databases, protected switching, rename, tabs and reload", async ({ page, context, browser }) => {
   test.skip(process.env.GENTUM_VERIFICATION_FIXTURE !== "1", "Requires a disposable verification stack");
   await page.goto("/");
@@ -17,7 +26,7 @@ test("separate databases, protected switching, rename, tabs and reload", async (
   const initial = await page.request.get("/auth/status").then(r => r.json());
   const suffix = Date.now();
   const name = `Travel ${suffix}`;
-  await settings(page);
+  await openDatabases(page, initial.databaseName);
   await page.getByRole("button", { name: "New database", exact: true }).click();
   await page.getByLabel("Database name", { exact: true }).fill(name);
   await page.getByLabel("Protect this database with a PIN").check();
@@ -42,7 +51,7 @@ test("separate databases, protected switching, rename, tabs and reload", async (
   await page.getByRole("button", { name: "Unlock database", exact: true }).click();
   await expect.poll(async () => (await page.request.get("/auth/status")).json().then(status => status.databaseName)).toBe(name);
   await expect.poll(async () => (await secondTab.request.get("/auth/status")).json().then(status => status.databaseName)).toBe(name);
-  await settings(page);
+  await openDatabases(page, name);
   await page.getByRole("button", { name: "Categories", exact: true }).click();
   await expect(page.locator(".category-list li")).toHaveCount(32);
   await expect(page.getByText("Miscellaneous", { exact: true })).toBeVisible();
@@ -58,14 +67,14 @@ test("separate databases, protected switching, rename, tabs and reload", async (
   await expect.poll(async () => (await page.request.get("/auth/status")).json().then(status => status.databaseName)).toBe(renamed);
   await page.reload();
   await expect.poll(async () => (await page.request.get("/auth/status")).json().then(status => status.databaseName)).toBe(renamed);
-  await settings(page);
+  await openDatabases(page, renamed);
   await page.getByRole("button", { name: `Open ${initial.databaseName}`, exact: true }).click();
   if (initial.pinEnabled) {
     await page.getByLabel("Database PIN", { exact: true }).fill("0123");
     await page.getByRole("button", { name: "Unlock database", exact: true }).click();
   }
   await expect.poll(async () => (await page.request.get("/auth/status")).json().then(status => status.databaseName)).toBe(initial.databaseName);
-  await settings(page);
+  await openDatabases(page, initial.databaseName);
   await page.getByRole("button", { name: `Open ${renamed}`, exact: true }).click();
   await page.getByRole("button", { name: "Forgot this database PIN?", exact: true }).click();
   await page.getByLabel("Database recovery code", { exact: true }).fill(recovery);
@@ -82,7 +91,7 @@ test("separate databases, protected switching, rename, tabs and reload", async (
   await otherPage.goto("/");
   expect((await otherPage.request.get("/auth/status").then(r => r.json())).databaseId).toBe(initial.databaseId);
   await other.close();
-  await settings(page);
+  await openDatabases(page, renamed);
   await page.getByRole("button", { name: `Open ${initial.databaseName}`, exact: true }).click();
   if (initial.pinEnabled) {
     await page.getByLabel("Database PIN", { exact: true }).fill("0123");
