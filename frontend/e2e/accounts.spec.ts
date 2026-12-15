@@ -242,6 +242,7 @@ test("complete local wallet journey: exact money, transfers, budgets, recurrence
   await page.getByLabel("Kind", { exact: true }).selectOption("EXPENSE");
   const renamedCategoryId = await choose(page, "Category (must match kind)", "Meals / Morning coffee");
   expect(renamedCategoryId).toBe(categoryId);
+  await page.keyboard.press("Escape");
   const other = await browser.newContext();
   const isolated = await other.newPage();
   await isolated.goto(new URL("/", page.url()).toString());
@@ -386,7 +387,8 @@ test("bounded history, separate recording and category deletion work with keyboa
     await expect(
       page.getByRole("heading", { name: "Record a transaction" }),
     ).toBeVisible();
-    await expect(add).toHaveAttribute("aria-current", "page");
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(add).toBeFocused();
     await expect(add.locator(".asset-icon")).toBeVisible();
     await expect(add.locator(".asset-icon")).not.toHaveCSS("mask-image", "none");
     expect(

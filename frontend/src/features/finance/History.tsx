@@ -37,13 +37,15 @@ export function History({
   onFilters,
   onSaved,
   onAdd,
+  revision = 0,
 }: {
   categories: Row[];
   accounts: Row[];
   filters: Filters;
   onFilters: (f: Filters) => void;
   onSaved?: () => Promise<void>;
-  onAdd?: () => void;
+  onAdd?: (trigger: HTMLButtonElement) => void;
+  revision?: number;
 }) {
   const [editing, setEditing] = useState<Row>();
   const [saving, setSaving] = useState(false);
@@ -87,7 +89,7 @@ export function History({
     return () => {
       current = false;
     };
-  }, [filters, pageNumber, pageSize, retry]);
+  }, [filters, pageNumber, pageSize, retry, revision]);
   useEffect(() => {
     if (editing && !editDialog.current?.open) editDialog.current?.showModal();
     if (!editing && !saving && !loading && page && loadedRevision.current === retry && restoreFocus.current) {
@@ -191,7 +193,7 @@ export function History({
             </select>
           </label>
         </div>
-        {onAdd && <button onClick={onAdd}><SvgIcon className="button-icon" src={plusIcon} />Add transaction</button>}
+        {onAdd && <button aria-haspopup="dialog" onClick={event => onAdd(event.currentTarget)}><SvgIcon className="button-icon" src={plusIcon} />Add transaction</button>}
       </div>
       {loading && <p role="status">Loading history…</p>}
       {error && (

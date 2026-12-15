@@ -55,7 +55,9 @@ function Form({
   submit,
   onSubmit,
   onBusy,
+  onCancel,
 }: {
+  onCancel?: () => void;
   onBusy?: (busy: boolean) => void;
   title: string;
   fields: Field[];
@@ -85,6 +87,10 @@ function Form({
   return (
     <form className="panel" onSubmit={send}>
       <h2>{title}</h2>
+      {onCancel && (
+        <button type="button" className="text-button transaction-close" aria-label="Close transaction form"
+          disabled={busy} onClick={onCancel}>&times;</button>
+      )}
       <div className="form-grid">
         {fields.map((field) => (
           <label key={field.name}>
@@ -149,9 +155,10 @@ function Form({
           {error}
         </p>
       )}
-      <button disabled={busy} type="submit">
-        {busy ? "Saving…" : submit}
-      </button>
+      <div className={onCancel ? "transaction-actions" : undefined}>
+        {onCancel && <button type="button" className="secondary" disabled={busy} onClick={onCancel}>Cancel</button>}
+        <button disabled={busy} type="submit">{busy ? "Saving\u2026" : submit}</button>
+      </div>
     </form>
   );
 }
@@ -236,14 +243,14 @@ function Wallet({
   const [automationError, setAutomationError] = useState("");
   const processing = useRef(false);
   const [loaded, setLoaded] = useState(false);
-  const [creating, setCreating] = useState<"account" | "category">();
+  const [creating, setCreating] = useState<"account" | "category" | "transaction">();
   const [renaming, setRenaming] = useState<Row>();
   const renameTrigger = useRef<HTMLButtonElement | null>(null);
   useEffect(() => { if (!renaming) renameTrigger.current?.focus(); }, [renaming]);
   const [createBusy, setCreateBusy] = useState(false);
   const createTrigger = useRef<HTMLButtonElement | null>(null);
   const openCreation = (
-    kind: "account" | "category",
+    kind: "account" | "category" | "transaction",
     trigger: HTMLButtonElement,
   ) => {
     createTrigger.current = trigger;
@@ -322,6 +329,11 @@ function Wallet({
   const destination =
     eligibleAccounts.find((a) => a.id === importAccount) ??
     (eligibleAccounts.length === 1 ? eligibleAccounts[0] : undefined);
+  const [historyRevision, setHistoryRevision] = useState(0);
+  function openTransaction(trigger: HTMLButtonElement) {
+    setNotice("");
+    openCreation("transaction", trigger);
+  }
   const entryFields: Field[] = [
     { name: "kind", label: "Kind", options: kinds },
     { name: "accountId", label: "Account", options: options(data.accounts) },
@@ -359,12 +371,9 @@ function Wallet({
             ))}
           </div>
           <button
-            className={`add-transaction ${tab === "Add transaction" ? "active" : ""}`}
-            aria-current={tab === "Add transaction" ? "page" : undefined}
-            onClick={() => {
-              setTab("Add transaction");
-              setNotice("");
-            }}
+            className="add-transaction"
+            aria-haspopup="dialog"
+            onClick={event => openTransaction(event.currentTarget)}
           >
             <SvgIcon className="button-icon" src={plusIcon} />Add transaction
           </button>
@@ -638,13 +647,21 @@ function Wallet({
             </div>
           </dialog>
         )}
-        {tab === "Add transaction" && (
-          <Form
-            title="Record a transaction"
-            submit="Save transaction"
-            fields={entryFields}
-            onSubmit={async (values) => { await save("transaction", values); setTab("Transactions"); }}
-          />
+        {creating === "transaction" && (
+          <CreationDialog title="Add transaction" busy={createBusy} onClose={closeCreation} inlineActions>
+            <Form
+              title="Record a transaction"
+              submit="Save transaction"
+              fields={entryFields}
+              onBusy={setCreateBusy}
+              onCancel={closeCreation}
+              onSubmit={async values => {
+                await save("transaction", values);
+                setHistoryRevision(value => value + 1);
+                closeCreation();
+              }}
+            />
+          </CreationDialog>
         )}
         {tab === "Transactions" && (
           <History
@@ -653,7 +670,8 @@ function Wallet({
             filters={filters}
             onFilters={setFilters}
             onSaved={load}
-            onAdd={() => setTab("Add transaction")}
+            revision={historyRevision}
+            onAdd={openTransaction}
           />
         )}
         {deleting && (
@@ -933,6 +951,7 @@ function AccountList({
 }
 
 function CreationDialog({
+  inlineActions = false,
   title,
   busy,
   onClose,
@@ -941,16 +960,21 @@ function CreationDialog({
   title: string;
   busy: boolean;
   onClose: () => void;
+  inlineActions?: boolean;
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();
-  }, []);
+    if (inlineActions) dialog.current?.querySelector("select")?.focus();
+  }, [inlineActions]);
   return (
     <dialog
       ref={dialog}
-      className="category-dialog creation-dialog"
+      className={`category-dialog creation-dialog${inlineActions ? " transaction-dialog" : ""}`}
+      onClick={event => {
+        if (inlineActions && event.target === event.currentTarget && !busy) onClose();
+      }}
       aria-label={title}
       onCancel={(event) => {
         event.preventDefault();
@@ -974,11 +998,13 @@ function CreationDialog({
       }}
     >
       {children}
-      <div className="dialog-footer">
-        <button className="secondary" disabled={busy} onClick={onClose}>
-          Cancel
-        </button>
-      </div>
+      {!inlineActions && (
+        <div className="dialog-footer">
+          <button className="secondary" disabled={busy} onClick={onClose}>
+            Cancel
+          </button>
+        </div>
+      )}
     </dialog>
   );
 }

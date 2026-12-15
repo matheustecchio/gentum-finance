@@ -43,7 +43,17 @@ for (const viewport of [
       await expect(add).toHaveCSS("outline-style", "solid");
       await expect(add).toHaveCSS("outline-width", "2px");
       await page.keyboard.press("Enter");
-      await expect(add).toHaveAttribute("aria-current", "page");
+      const transaction = page.getByRole("dialog", { name: "Add transaction" });
+      await expect(transaction).toBeVisible();
+      await expect(transaction.getByRole("heading", { name: "Record a transaction" })).toBeVisible();
+      await expect(transaction.getByLabel("Kind", { exact: true })).toBeFocused();
+      await transaction.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect(add).toBeFocused();
+      await add.click();
+      await page.keyboard.press("Escape");
+      await expect(transaction).toHaveCount(0);
+      await expect(add).toBeFocused();
+      await expect(nav.getByRole("button", { name: "Analytics" })).toHaveAttribute("aria-current", "page");
       const inactiveBackground = await nav.getByRole("button", { name: "Transactions", exact: true })
         .evaluate((el) => getComputedStyle(el).backgroundColor);
       await expect.poll(() => add.evaluate((el) => getComputedStyle(el).backgroundColor))
@@ -99,6 +109,7 @@ for (const viewport of [
       await page.keyboard.press("Escape");
       await expect(popup).toHaveCount(0);
       await expect(settings).toBeFocused();
+      await expect(add).toHaveAttribute("aria-haspopup", "dialog");
     });
   }
 }

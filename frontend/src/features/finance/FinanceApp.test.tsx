@@ -251,6 +251,7 @@ it("filters transaction and recurring category paths by kind and shows direct sp
     expect(
       screen.getByLabelText("Category (must match kind)"),
     ).not.toHaveTextContent("Repairs");
+    if (tab === "Add transaction") await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
   }
 });
 
@@ -369,7 +370,7 @@ it("separates recording from history, preserves exact cents, resets and refreshe
   await userEvent.tab();
   expect(add).toHaveFocus();
   await userEvent.keyboard("{Enter}");
-  expect(add).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("dialog", { name: "Add transaction" })).toBeVisible();
   await userEvent.selectOptions(
     screen.getByLabelText("Kind", { exact: true }),
     "EXPENSE",
@@ -418,13 +419,13 @@ it("separates recording from history, preserves exact cents, resets and refreshe
       String(init?.body).includes('"amount":"29"'),
     ),
   ).toBe(true);
-  await userEvent.click(screen.getByRole("button", { name: "Transactions" }));
+  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
   await screen.findByText(/No transactions yet/);
   expect(
     fetcher.mock.calls.filter(([, init]) =>
       String(init?.body).includes("entryHistory"),
     ),
-  ).toHaveLength(3);
+  ).toHaveLength(2);
   expect(
     fetcher.mock.calls.some(([, init]) =>
       String(init?.body).includes("{finance(month"),
