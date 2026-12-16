@@ -5,11 +5,22 @@ on:
   pull_request:
     branches: [main]
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.sha }}
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
+  release-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - run: python3 -m unittest discover -s scripts -p test_release.py
+      - id: version
+        run: python3 scripts/release.py
   backend-checks:
     timeout-minutes: 20
     runs-on: ubuntu-latest
@@ -108,10 +119,13 @@ jobs:
           path: frontend/playwright-report
           retention-days: 7
   desktop-linux:
+    needs: release-version
     timeout-minutes: 40
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
+      - name: Apply release version
+        run: python scripts/release.py "${{ needs.release-version.outputs.version }}"
       - uses: actions/setup-go@v6
         with:
           go-version-file: backend/go.mod
@@ -146,10 +160,13 @@ jobs:
             desktop/target/native-smoke.png
           retention-days: 7
   desktop-windows:
+    needs: release-version
     timeout-minutes: 50
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v6
+      - name: Apply release version
+        run: python scripts/release.py "${{ needs.release-version.outputs.version }}"
       - uses: actions/setup-go@v6
         with:
           go-version-file: backend/go.mod
@@ -225,3 +242,33 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: python3 website/build.py
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [release-version, backend-checks, backend-tests, frontend-checks, frontend-tests, end-to-end, desktop-linux, desktop-windows, website-checks]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-desktop'
+          path: installers
+          merge-multiple: true
+      - name: Publish installers and generated release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.release-version.outputs.version }}
+          COMMIT: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' files < <(find installers -type f \( -name '*.deb' -o -name '*.exe' \) -print0)
+          test "${#files[@]}" -eq 2
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already published"
+            exit 0
+          fi
+          gh release create "$tag" "${files[@]}" --target "$COMMIT" --title "$tag" --generate-notes
