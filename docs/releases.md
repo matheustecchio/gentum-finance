@@ -1,6 +1,6 @@
 # Automatic releases
 
-Every push to `main` publishes a release for the pushed tip after the full CI suite passes. Pull requests and pushes to `development` do not publish releases. A push containing multiple commits produces one downloadable release for its tip; intermediate first-parent commits still count toward version calculation.
+Every push to `main` publishes a release for the pushed tip after the full CI suite passes. Pull requests and manually dispatched desktop builds do not publish releases. A push containing multiple commits produces one downloadable release for its tip; intermediate first-parent commits still count toward version calculation.
 
 Versions are deterministic from the complete first-parent history: the root is 1.0.0, and each following mainline commit increments the minor if its message (or any commit introduced by its merge) contains `feat:` or `feat(scope):`, optionally with `!`. All other changes increment the patch. Minor increments reset the patch to zero. Major increments are deliberately not automatic, including for breaking changes.
 

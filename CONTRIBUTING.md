@@ -74,6 +74,11 @@ go build -o bin/gentum-backend ./cmd/desktop
 
 Coverage commands are `go test -coverprofile=coverage.out ./...` in `backend/` and `npm run test:coverage` in `frontend/`. No percentage threshold is currently enforced. For delivery changes, follow the native, IPC, managed-runtime and browser-fixture checks in [development](docs/development.md). The production application has no HTTP listener; the HTTP acceptance harness is gated and test-only.
 
+For manual testing, build the desktop app locally or dispatch **Desktop Windows build**
+on the working branch and download its installer artifact. See the
+[development guide](docs/development.md#checks) for commands and details.
+No integration branch or promotion PR is required.
+
 ## Commit the work
 
 - Stage explicit paths so unrelated changes are not included.
