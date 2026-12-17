@@ -1,6 +1,6 @@
 ## Summary
 
-<!-- What problem does this solve, and what behavior changes? -->
+<!-- Target main. What problem does this solve, and what behavior changes? -->
 
 ## Linked issue
 
@@ -23,6 +23,7 @@
 - [ ] Frontend typecheck
 - [ ] Frontend unit tests
 - [ ] Frontend production build
+- [ ] Desktop installer built and manually tested (when applicable)
 - [ ] Documentation links and `git diff --check`
 
 ## Risk and compatibility

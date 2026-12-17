@@ -47,6 +47,10 @@ Keep the branch limited to one coherent outcome. Stage explicit paths and split 
 
 Run the checks listed in [CONTRIBUTING.md](../CONTRIBUTING.md). Record exact results and clearly identify checks that were skipped, blocked, or unavailable.
 
+For manual desktop testing before opening a PR, build locally or dispatch the
+Windows installer build on the working branch as described in the
+[development guide](development.md#checks). No integration branch is required.
+
 ## 4. Push safely
 
 Push the named branch without force:
@@ -98,7 +102,7 @@ Verified on 2026-08-30 for `matheustecchio/ledger-app`:
 - secret scanning and push protection are enabled;
 - private vulnerability reporting and Dependabot security updates are disabled.
 
-These are observations, not guarantees. Re-check GitHub before claiming a check, approval, merge strategy, or security mechanism is enforced. The current `.github/workflows/ci.yml` defines backend checks and integration tests, frontend checks and coverage, a test-only browser fixture suite, a Linux desktop package/native smoke job and a static website build. Native tests use bundled PostgreSQL and fictional application data. The browser HTTP harness is never packaged. These jobs validate and upload test artifacts; they do not publish a release or deploy the site. A workflow does not configure branch protection; the historical settings above are not a current enforcement claim.
+These are observations, not guarantees. Re-check GitHub before claiming a check, approval, merge strategy, or security mechanism is enforced. The current `.github/workflows/ci.yml` defines backend checks and integration tests, frontend checks and coverage, a test-only browser fixture suite, a Linux desktop package/native smoke job and a static website build. Native tests use bundled PostgreSQL and fictional application data. The browser HTTP harness is never packaged. Pull requests validate and upload installer/test artifacts. Successful pushes to `main` also publish installers through the release job, as described in [automatic releases](releases.md). The manual desktop build only uploads a preview installer; these workflows do not deploy the site. A workflow does not configure branch protection; the historical settings above are not a current enforcement claim.
 
 ## Recommended GitHub hardening
 

@@ -32,12 +32,24 @@ No code adopts or deletes the old Docker volume. There is no automatic full-ledg
 
 ## Checks
 
-Pushes to `development` run only the Windows installer build in
-`.github/workflows/development.yml`, without automated test suites. Download the
-NSIS `.exe` from the run's `windows-development` artifact in GitHub Actions
-(retained for seven days) for manual testing. Compilation still includes the
-frontend TypeScript check required by the production build. Pull requests from
-`development` into `main` run the full existing CI workflow, as do pushes to `main`.
+Pull requests to `main` and pushes to `main` run the full CI workflow,
+including Linux and Windows desktop installer builds. Work branches start from
+`main` and open pull requests directly against it.
+
+For manual testing, build the desktop app locally:
+
+```bash
+npm --prefix frontend ci
+npm --prefix frontend run desktop:build
+```
+
+Alternatively, run **Desktop Windows build** (`.github/workflows/desktop-build.yml`)
+from GitHub Actions with **Run workflow**, selecting the working branch. The
+workflow must first exist on the default branch for manual dispatch to be
+available. Download the NSIS `.exe` from the run's `windows-desktop-preview`
+artifact (retained for seven days) and install it for manual testing. This
+build-only workflow includes the frontend TypeScript check but does not run the
+automated test suites or publish a release.
 
 ```bash
 cd backend
