@@ -1,5 +1,194 @@
 > Desktop transport: these operation paths and GraphQL contracts are dispatched in memory through private Tauri-to-Go IPC. They are not public HTTP endpoints. HTTP is available only in the explicitly gated acceptance-test fixture.
 
+## Typed finance summary and transaction history
+
+The additive `financeSummaryTyped` and `entryHistoryTyped` fields expose explicit
+objects. `financeSummary` and `entryHistory` retain their original `FinanceData`
+scalar contract and are deprecated in schema introspection. Existing unselected
+legacy queries continue to work; do not add selections to those scalar fields.
+Overview and generic finance mutations are unchanged.
+
+`Cents` is a canonical signed int64 integer string, including both endpoints.
+`AggregateCents` is a canonical signed integer string with arbitrary precision:
+budget `spent` and `remaining` preserve the existing wider aggregate range.
+Neither scalar uses JSON numbers. Summary income/expense, balances and category
+breakdowns retain their existing int64 checks. No calculations move to the client.
+
+```graphql
+scalar Cents
+scalar AggregateCents
+scalar FinanceData
+
+enum AccountType { CURRENT SAVINGS CASH CREDIT_CARD }
+enum EntryKind { INCOME EXPENSE TRANSFER_IN TRANSFER_OUT }
+enum CategoryKind { INCOME EXPENSE }
+enum BudgetFrequency { once weekly monthly yearly }
+enum RecurringFrequency { weekly fortnightly monthly yearly }
+enum RecurringMode { manual automatic }
+enum OccurrenceStatus { pending posted linked skipped upcoming }
+
+type Query {
+  financeSummary(month: String!): FinanceData
+    @deprecated(reason: "Use financeSummaryTyped with explicit selections.")
+  entryHistory(start: String, end: String, categoryId: String,
+    subcategoryId: String, after: String, limit: Int = 10, page: Int = 0): FinanceData
+    @deprecated(reason: "Use entryHistoryTyped with explicit selections.")
+  financeSummaryTyped(month: String!): FinanceSummary
+  entryHistoryTyped(start: String, end: String, categoryId: String,
+    subcategoryId: String, after: String, limit: Int = 10, page: Int = 0): EntryHistoryPage
+}
+
+type FinanceSummary {
+  accounts: [SummaryAccount!]!
+  categories: [SummaryCategory!]!
+  budgets: [SummaryBudget!]!
+  recurring: [SummaryRecurring!]!
+  occurrences: [SummaryOccurrence!]!
+  totals: [SummaryTotal!]!
+  breakdown: [SummaryBreakdown!]!
+}
+type SummaryAccount {
+  id: ID!
+  name: String!
+  type: AccountType!
+  currency: String!
+  archived: Boolean!
+  initialBalance: Cents!
+  balance: Cents!
+}
+type SummaryCategory {
+  id: ID!
+  name: String!
+  kind: CategoryKind!
+  color: String!
+  parentId: ID
+  path: String!
+}
+type SummaryBudget {
+  id: ID!
+  seriesId: ID!
+  name: String!
+  currency: String!
+  amount: Cents!
+  spent: AggregateCents!
+  remaining: AggregateCents!
+  frequency: BudgetFrequency!
+  planStartDate: String!
+  effectiveDate: String!
+  startDate: String!
+  endDate: String!
+  nextDate: String!
+  month: String!
+  stopDate: String
+  categoryId: ID
+  alert: Boolean!
+  active: Boolean!
+  latestVersion: Boolean!
+  categoryIds: [ID!]!
+  accountIds: [ID!]!
+  entryIds: [ID!]!
+}
+type SummaryRecurring {
+  id: ID!
+  accountId: ID!
+  categoryId: ID!
+  kind: CategoryKind!
+  amount: Cents!
+  description: String!
+  nextDate: String!
+  active: Boolean!
+  frequency: RecurringFrequency!
+  mode: RecurringMode!
+  anchorDay: Int!
+  anchorMonth: Int!
+}
+type SummaryOccurrence {
+  id: ID
+  entryId: ID
+  recurringId: ID!
+  accountId: ID!
+  categoryId: ID!
+  kind: CategoryKind!
+  amount: Cents!
+  description: String!
+  date: String!
+  status: OccurrenceStatus!
+}
+type SummaryTotal {
+  currency: String!
+  income: Cents!
+  expense: Cents!
+  net: Cents!
+}
+type SummaryBreakdown {
+  categoryId: ID!
+  currency: String!
+  direct: Cents!
+  total: Cents!
+}
+type EntryHistoryPage {
+  entries: [HistoryEntry!]!
+  nextCursor: String
+  hasEntries: Boolean!
+  totalCount: Int!
+}
+type HistoryEntry {
+  id: ID!
+  accountId: ID!
+  categoryId: ID
+  kind: EntryKind!
+  amount: Cents!
+  description: String!
+  date: String!
+  currency: String!
+  transferId: ID
+  recurringId: ID
+}
+```
+
+All lists are arrays, including empty results. Missing optional IDs and dates are
+`null`, including the ID of an upcoming projected occurrence. An empty description
+remains `""`. Dates are date-only strings; months are `YYYY-MM`. Boolean and integer
+fields use native JSON values. Budget scope lists contain IDs rather than comma
+separated text. Summary omits the always-empty legacy `entries`; use history for
+transactions. The frontend's typed transport adapts summary values at a single
+boundary for existing dynamic editor rows, whose broader migration is out of scope.
+
+```graphql
+query Summary($month: String!) {
+  financeSummaryTyped(month: $month) {
+    accounts { id name type currency archived initialBalance balance }
+    categories { id name kind parentId color path }
+    budgets { id name currency amount spent remaining categoryIds accountIds }
+    recurring { id kind amount frequency mode active nextDate }
+    occurrences { id recurringId entryId status date amount }
+    totals { currency income expense net }
+    breakdown { categoryId currency direct total }
+  }
+}
+
+query History($after: String, $page: Int) {
+  entryHistoryTyped(start: "2026-10-01", end: "2026-10-31",
+    categoryId: "owned-root-id", subcategoryId: "owned-child-id",
+    limit: 25, after: $after, page: $page) {
+    entries {
+      id accountId categoryId kind amount description date currency transferId recurringId
+    }
+    nextCursor hasEntries totalCount
+  }
+}
+```
+
+History keeps inclusive date filters, owned root/subcategory validation and descending
+`(date, createdAt, id)` ordering. Limits remain 10/25/50/100. `page: 0` is the
+cursor/default mode; numbered pages start at 1. Do not combine a positive page
+with `after`. A non-null `nextCursor` is passed unchanged as `after` with the same
+filters; `null` marks the final page. `totalCount` covers all filtered rows, while
+`hasEntries` indicates whether this owner has any transactions at all. Both new
+fields call the existing services with the server-derived user and use the same
+local authentication and database binding. Unknown selections fail GraphQL
+validation before service execution.
+
 ## Overview
 
 `overview(month: String!): FinanceData` accepts a month from 1900-01 through

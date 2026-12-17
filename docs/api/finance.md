@@ -228,3 +228,10 @@ overlapping limits. Alerts are visible status indicators at 75%, 90% and 100%
 in the Budgets view, without OS notifications. No rollover or FX conversion is
 performed. V14 preserves old monthly limits as one-time plans; the legacy `budget`
 command still upserts its category/currency/month limit.
+
+## Typed summary and history migration
+
+Use `financeSummaryTyped` and `entryHistoryTyped` for new clients; see the
+[schema, precision rules and query examples](graphql.md#typed-finance-summary-and-transaction-history).
+The original `financeSummary` and `entryHistory` fields remain `FinanceData`
+scalars and are deprecated. Their payloads are unchanged.
