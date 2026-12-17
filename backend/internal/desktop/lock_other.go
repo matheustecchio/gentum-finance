@@ -25,3 +25,7 @@ func shutdownChild(p *Postgres) {
 		_ = p.command.Process.Kill()
 	}
 }
+
+func renameExclusive(from, to string) error {
+	return errors.New("unsupported desktop platform")
+}

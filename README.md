@@ -27,9 +27,26 @@ The build verifies and builds the official pinned PostgreSQL source archive, com
 
 For development, use `./gentum dev`. Build the public site with `./gentum website`; the static output is `website/dist/`.
 
-## Existing browser installations
+## Backup and restore
 
-The browser runtime and Docker launcher have been retired. Existing Docker volumes are **not modified or imported automatically**. Keep the previous installation and backups until a separate full-ledger migration is reviewed. CSV transaction import is not a complete database backup/restore mechanism.
+The desktop application stores each local ledger in PostgreSQL. Full local database backup and restore are available through the development helper. Close Gentum Finance before running either command; the commands take the same exclusive data-directory lock as the application and keep all data local.
+
+```bash
+./gentum backup ~/gentum-backups/fictional-wallet.gentumbak
+./gentum restore ~/gentum-backups/fictional-wallet.gentumbak
+```
+
+These commands need Go 1.26.9+ and prepared bundled PostgreSQL resources (`npm --prefix frontend run desktop:prepare`). They use the same bundled PostgreSQL 17 runtime and the same application data directory as the installed app: normally `$XDG_DATA_HOME/com.gentum.finance` or `~/.local/share/com.gentum.finance` on Linux, and `%LOCALAPPDATA%\com.gentum.finance` on Windows. Use `--data-dir DIR` or `--postgres-dir DIR` to target another local data directory or resource directory. `GENTUM_DATA_DIR` and `GENTUM_POSTGRES_DIR` provide the same defaults.
+
+`backup` writes one gzip-compressed `.gentumbak` archive (mode `0600`) containing every wallet database (the registry and each physical ledger) plus the saved database selection. Its manifest records the backup format version, application name, required PostgreSQL major version (`17`) and applied schema migrations with checksums. Existing output files are never overwritten and failures return a nonzero exit code.
+
+`restore` validates the archive format, entry layout, checksums and compatibility with the application before touching any data. It rejects invalid archives, newer schema histories, mismatched schema checksums and unsupported PostgreSQL majors, and refuses any nonempty target data directory. Restore only creates a fresh installation or dedicated empty volume; it never replaces or removes an existing wallet. Restored older schemas are upgraded by the normal startup migrations. On success, open Gentum Finance normally, unlock PIN-protected ledgers through the usual local-access flow (including recovery code if needed) and verify accounts, exact balances, linked transfers, categories, budgets, schedules, database selection and local-access configuration.
+
+Restore only backups you created and trust. Checksums detect corruption but do not authenticate the source. PostgreSQL executes database definitions during restore. The combined uncompressed database dumps are limited to 16 GiB. Keep enough free space for the dumps and the restored cluster.
+
+Backups contain sensitive wallet contents: transactions, balances, budgets, schedules, the database registry, salted PIN/recovery hashes and the local selection token. They never contain plaintext PINs or recovery codes, or generated PostgreSQL credentials. Keep backup files private, never commit them (`.gitignore` excludes `*.gentumbak`), and do not copy them to shared or cloud storage. No encryption is included. The backup covers PostgreSQL contents only; desktop appearance preferences stored in the webview profile and generated credential files are not copied.
+
+Use a separate, verified backup routine for retired browser/Docker installations. Existing Docker volumes are **not modified or imported automatically**. CSV transaction import is not a complete database backup/restore mechanism.
 
 ## Documentation
 

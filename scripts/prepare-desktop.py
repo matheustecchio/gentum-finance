@@ -67,7 +67,7 @@ def prepare_postgres(local_archive, target):
     manifest_file = installation / "gentum-build.json"
     valid = manifest_file.exists() and json.loads(manifest_file.read_text()) == descriptor
     executable_suffix = ".exe" if is_windows else ""
-    valid = valid and all((installation / "bin" / f"{name}{executable_suffix}").is_file() for name in ("postgres", "initdb", "pg_ctl"))
+    valid = valid and all((installation / "bin" / f"{name}{executable_suffix}").is_file() for name in ("postgres", "initdb", "pg_ctl", "pg_dump", "pg_restore"))
     if not valid:
         log = cache / f"postgres-{VERSION}-{key}.log"
         log.write_text("")
