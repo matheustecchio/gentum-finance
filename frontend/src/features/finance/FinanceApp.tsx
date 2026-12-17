@@ -1,3 +1,4 @@
+import { summaryQuery, summarySnapshot, type SummaryResponse } from "./contract";
 import { About, SettingsIcon } from "./About";
 import { Appearance } from "./Appearance";
 import { Budgets } from "./Budgets";
@@ -263,11 +264,12 @@ function Wallet({
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await graphql<{ financeSummary: Snapshot }>(
-        "query Finance($month:String!){financeSummary(month:$month)}",
+      const result = await graphql<SummaryResponse>(
+        summaryQuery,
         { month },
       );
-      setData(current => JSON.stringify(current) === JSON.stringify(result.financeSummary) ? current : result.financeSummary);
+      const summary = summarySnapshot(result.financeSummary);
+      setData(current => JSON.stringify(current) === JSON.stringify(summary) ? current : summary);
       setLoaded(true);
       setError("");
     } catch (e) {

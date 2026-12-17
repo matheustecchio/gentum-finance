@@ -1,3 +1,4 @@
+import { historySelection, type HistoryEntry, type HistoryPage, type HistoryResponse } from "./contract";
 import { useEffect, useRef, useState } from "react";
 import { SvgIcon } from "./SvgIcon";
 import pencilIcon from "../../assets/icons/pencil.svg";
@@ -17,7 +18,6 @@ export const clearFilters: Filters = {
   categoryId: "",
   subcategoryId: "",
 };
-type Page = { entries: Row[]; totalCount: number; hasEntries: boolean };
 export function historyPages(current: number, total: number): (number | string)[] {
  const pages: (number | string)[] = [];
  let last = 0;
@@ -47,7 +47,7 @@ export function History({
   onAdd?: (trigger: HTMLButtonElement) => void;
   revision?: number;
 }) {
-  const [editing, setEditing] = useState<Row>();
+  const [editing, setEditing] = useState<HistoryEntry>();
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const editDialog = useRef<HTMLDialogElement>(null);
@@ -57,7 +57,7 @@ export function History({
   const [editError, setEditError] = useState("");
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [page, setPage] = useState<Page>();
+  const [page, setPage] = useState<HistoryPage>();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
@@ -68,8 +68,8 @@ export function History({
     setLoading(true);
     setError("");
     setPage(undefined);
-    void graphql<{ entryHistory: Page }>(
-      "query History($start:String,$end:String,$categoryId:String,$limit:Int,$page:Int){entryHistory(start:$start,end:$end,categoryId:$categoryId,limit:$limit,page:$page)}",
+    void graphql<HistoryResponse>(
+      `query History($start:String,$end:String,$categoryId:String,$limit:Int,$page:Int){entryHistory: entryHistoryTyped(start:$start,end:$end,categoryId:$categoryId,limit:$limit,page:$page) ${historySelection}}`,
       { start: filters.start, end: filters.end, categoryId: filters.categoryId, limit: pageSize, page: pageNumber },
     )
       .then((result) => {
@@ -130,7 +130,7 @@ export function History({
         <label>Amount<input name="amount" required inputMode="decimal" autoFocus defaultValue={`${BigInt(editing.amount) / 100n}.${(BigInt(editing.amount) % 100n).toString().padStart(2, "0")}`} /></label>
         <label>Date<input name="date" required type="date" min="1900-01-01" max="9998-12-31" defaultValue={editing.date} /></label>
         <label>Description<input name="description" maxLength={200} defaultValue={editing.description} /></label>
-        <label>Transaction category<select name="categoryId" required defaultValue={editing.categoryId}>
+        <label>Transaction category<select name="categoryId" required defaultValue={editing.categoryId ?? ""}>
           {categories.filter(c => c.kind === editing.kind).map(c => <option key={c.id} value={c.id}>{c.path || c.name}</option>)}
         </select></label>
         {editError && <p role="alert">{editError}</p>}

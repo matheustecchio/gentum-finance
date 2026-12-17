@@ -40,6 +40,8 @@ it("shows authenticated balances and monthly budgets with exact cents", async ()
                       converted: false,
                     },
                     financeSummary: {
+                      occurrences: [],
+                      breakdown: [],
                       accounts: [
                         {
                           id: "a",
@@ -156,6 +158,7 @@ function mockLedger(
                       converted: false,
                     },
                     financeSummary: {
+                      occurrences: [],
                       accounts,
                       categories,
                       entries: [],
@@ -548,6 +551,8 @@ it("removes deleted categories from history filters and clears the active child"
               converted: false,
             },
             financeSummary: {
+              occurrences: [],
+              breakdown: [],
               accounts: [],
               categories: deleted ? categories.slice(0, 1) : categories,
               entries: [],
@@ -616,6 +621,8 @@ for (const pinEnabled of [false, true]) {
                         converted: false,
                       },
                       financeSummary: {
+                        occurrences: [],
+                        breakdown: [],
                         accounts: [],
                         categories: [],
                         entries: [],

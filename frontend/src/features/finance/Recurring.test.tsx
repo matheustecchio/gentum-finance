@@ -185,7 +185,7 @@ it("loads all candidate pages and links only eligible entries", async () => {
     entryId: "actual",
   });
   expect(graphql).toHaveBeenLastCalledWith(
-    expect.stringContaining("entryHistory(start:"),
+    expect.stringContaining("entryHistoryTyped(start:"),
     expect.objectContaining({ after: "next" }),
   );
 });

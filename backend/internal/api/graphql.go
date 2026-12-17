@@ -237,6 +237,25 @@ func NewHandler(service account.Service, allowedOrigin string, financeServices .
 			}
 			return result, nil
 		}}
+		summaryType, historyType := financeOutputTypes(cents, types)
+		legacySummary := financeFields["financeSummary"]
+		legacySummary.DeprecationReason = "Use financeSummaryTyped with explicit selections."
+		financeFields["financeSummaryTyped"] = &graphql.Field{Type: summaryType, Args: legacySummary.Args, Resolve: func(p graphql.ResolveParams) (interface{}, error) {
+			result, err := legacySummary.Resolve(p)
+			if err != nil {
+				return nil, err
+			}
+			return financeSummaryMap(result.(finance.Snapshot)), nil
+		}}
+		legacyHistory := financeFields["entryHistory"]
+		legacyHistory.DeprecationReason = "Use entryHistoryTyped with explicit selections."
+		financeFields["entryHistoryTyped"] = &graphql.Field{Type: historyType, Args: legacyHistory.Args, Resolve: func(p graphql.ResolveParams) (interface{}, error) {
+			result, err := legacyHistory.Resolve(p)
+			if err != nil {
+				return nil, err
+			}
+			return financeHistoryMap(result.(finance.HistoryPage)), nil
+		}}
 		financeMutations["executeFinance"] = &graphql.Field{Type: graphql.String, Args: graphql.FieldConfigArgument{"action": {Type: graphql.NewNonNull(graphql.String)}, "input": {Type: graphql.NewNonNull(input)}}, Resolve: func(p graphql.ResolveParams) (interface{}, error) {
 			in := finance.Row{}
 			for k, v := range p.Args["input"].(map[string]interface{}) {

@@ -60,6 +60,8 @@ function ledger(
           : {
               data: {
                 financeSummary: {
+                  occurrences: [],
+                  breakdown: [],
                   accounts,
                   categories,
                   entries: [],

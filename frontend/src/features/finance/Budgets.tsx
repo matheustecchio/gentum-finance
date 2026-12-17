@@ -1,3 +1,4 @@
+import { historySelection, type HistoryEntry, type HistoryResponse } from "./contract";
 import { useEffect, useRef, useState } from "react";
 import { formatMoney, formatAggregateMoney } from "../accounts/money";
 import { execute, graphql, type Row, type Snapshot } from "./client";
@@ -11,7 +12,7 @@ export function Budgets({ data, month, refresh }: { data: Snapshot; month: strin
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [entries, setEntries] = useState<Row[]>([]);
+  const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
@@ -26,10 +27,10 @@ export function Budgets({ data, month, refresh }: { data: Snapshot; month: strin
     setLoading(true); setEntries([]); setError("");
     const budget = action.budget;
     void (async () => {
-      let after = ""; const result: Row[] = [];
+      let after = ""; const result: HistoryEntry[] = [];
       do {
-        const page = await graphql<{ entryHistory: { entries: Row[]; nextCursor?: string } }>(
-          "query BudgetTransactions($start:String!,$end:String!,$after:String!){entryHistory(start:$start,end:$end,after:$after,limit:100)}",
+        const page = await graphql<HistoryResponse>(
+          `query BudgetTransactions($start:String!,$end:String!,$after:String!){entryHistory: entryHistoryTyped(start:$start,end:$end,after:$after,limit:100) ${historySelection}}`,
           { start: budget.startDate || `${month}-01`, end: budget.endDate || `${month}-31`, after });
         if (cancelled) return;
         result.push(...page.entryHistory.entries); after = page.entryHistory.nextCursor || "";

@@ -1,3 +1,4 @@
+import { historySelection, type HistoryEntry, type HistoryResponse } from "./contract";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatMoney, toCents } from "../accounts/money";
 import { execute, graphql, type Row, type Snapshot } from "./client";
@@ -23,7 +24,7 @@ export function Recurring({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [candidates, setCandidates] = useState<Row[]>([]);
+  const [candidates, setCandidates] = useState<HistoryEntry[]>([]);
   const [finding, setFinding] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
@@ -44,13 +45,11 @@ export function Recurring({
     setFinding(true);
     setCandidates([]);
     void (async () => {
-      const entries: Row[] = [];
+      const entries: HistoryEntry[] = [];
       let after = "";
       do {
-        const result = await graphql<{
-          entryHistory: { entries: Row[]; nextCursor: string };
-        }>(
-          "query RecurringCandidates($start:String!,$end:String!,$after:String!){entryHistory(start:$start,end:$end,after:$after,limit:100)}",
+        const result = await graphql<HistoryResponse>(
+          `query RecurringCandidates($start:String!,$end:String!,$after:String!){entryHistory: entryHistoryTyped(start:$start,end:$end,after:$after,limit:100) ${historySelection}}`,
           {
             start: shiftDate(action.occurrence.date, -14),
             end: shiftDate(action.occurrence.date, 14),
@@ -59,7 +58,7 @@ export function Recurring({
         );
         if (cancelled) return;
         entries.push(...result.entryHistory.entries);
-        after = result.entryHistory.nextCursor;
+        after = result.entryHistory.nextCursor ?? "";
       } while (after);
       setCandidates(
         entries.filter(
@@ -373,7 +372,7 @@ export function Recurring({
                       </option>
                       {candidates.map((e) => (
                         <option key={e.id} value={e.id}>
-                          {e.date} · {e.description || category(e.categoryId)} ·{" "}
+                          {e.date} · {e.description || category(e.categoryId ?? "")} ·{" "}
                           {formatMoney(
                             e.amount,
                             account(e.accountId)?.currency ?? "EUR",
