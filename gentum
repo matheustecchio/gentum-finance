@@ -8,6 +8,15 @@ case "${1:-help}" in
  build) exec npm --prefix frontend run desktop:build ;;
  check) exec node scripts/desktop-check.mjs ;;
  website) exec python3 website/build.py ;;
- help|--help|-h) printf '%s\n' 'Gentum Finance development commands:' '  ./gentum dev      Open the Tauri development app' '  ./gentum build    Build the Linux desktop installer' '  ./gentum check    Check the private service and persistence' '  ./gentum website  Build the public static website' ;;
+ backup|restore)
+  command=$1
+  shift
+  suffix=""
+  case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) suffix=".exe" ;; esac
+  mkdir -p "$GENTUM_ROOT/backend/bin"
+  (cd "$GENTUM_ROOT/backend" && go build -o "bin/gentum-db$suffix" ./cmd/gentum-db)
+  exec "$GENTUM_ROOT/backend/bin/gentum-db$suffix" "$command" "$@"
+  ;;
+ help|--help|-h) printf '%s\n' 'Gentum Finance development commands:' '  ./gentum dev              Open the Tauri development app' '  ./gentum build            Build the Linux desktop installer' '  ./gentum check            Check the private service and persistence' '  ./gentum backup FILE      Back up the local wallet database to a private local file' '  ./gentum restore FILE     Restore a backup into a fresh, empty local data directory' '  ./gentum website          Build the public static website' ;;
  *) printf '%s\n' 'Use ./gentum dev or install the desktop application. The browser stack is retired.' >&2; exit 1 ;;
 esac

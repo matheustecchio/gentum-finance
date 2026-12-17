@@ -7,6 +7,8 @@ backend/.gradle/
 backend/build/
 backend/bin/
 backend/coverage*
+# Full wallet backups contain sensitive local financial data. Never commit them.
+*.gentumbak
 
 frontend/node_modules/
 frontend/dist/

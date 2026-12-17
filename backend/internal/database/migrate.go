@@ -18,6 +18,64 @@ import (
 //go:embed migrations/*.sql
 var migrations embed.FS
 
+// Migration describes one embedded schema migration and its stable content hash.
+type Migration struct {
+	Version  int    `json:"version"`
+	Checksum string `json:"checksum"`
+}
+
+type migrationFile struct {
+	Migration
+	Name    string
+	Content []byte
+}
+
+// SchemaMigrations returns every embedded migration in numeric apply order.
+func SchemaMigrations() ([]Migration, error) {
+	files, err := loadMigrations()
+	if err != nil {
+		return nil, err
+	}
+	result := make([]Migration, 0, len(files))
+	for _, file := range files {
+		result = append(result, file.Migration)
+	}
+	return result, nil
+}
+
+func loadMigrations() ([]migrationFile, error) {
+	entries, err := migrations.ReadDir("migrations")
+	if err != nil {
+		return nil, err
+	}
+	// Filenames sort lexically (V10 before V2); migrations must run numerically.
+	sort.Slice(entries, func(i, j int) bool {
+		version := func(name string) int {
+			n, _ := strconv.Atoi(strings.Split(strings.TrimPrefix(name, "V"), "__")[0])
+			return n
+		}
+		return version(entries[i].Name()) < version(entries[j].Name())
+	})
+	files := make([]migrationFile, 0, len(entries))
+	for _, entry := range entries {
+		versionText := strings.Split(strings.TrimPrefix(entry.Name(), "V"), "__")[0]
+		version, err := strconv.Atoi(versionText)
+		if err != nil {
+			return nil, err
+		}
+		content, err := migrations.ReadFile("migrations/" + entry.Name())
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, migrationFile{
+			Migration: Migration{Version: version, Checksum: fmt.Sprintf("%x", sha256.Sum256(content))},
+			Name:      entry.Name(),
+			Content:   content,
+		})
+	}
+	return files, nil
+}
+
 // Migrate adopts successful Flyway V1/V2 entries only after verifying their
 // original checksums. All changes, including adoption, are atomic and serialized.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
@@ -36,29 +94,13 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	if err = tx.QueryRow(ctx, `SELECT to_regclass('flyway_schema_history') IS NOT NULL`).Scan(&legacy); err != nil {
 		return err
 	}
-	entries, err := migrations.ReadDir("migrations")
+	files, err := loadMigrations()
 	if err != nil {
 		return err
 	}
-	// Filenames sort lexically (V10 before V2); migrations must run numerically.
-	sort.Slice(entries, func(i, j int) bool {
-		version := func(name string) int {
-			n, _ := strconv.Atoi(strings.Split(strings.TrimPrefix(name, "V"), "__")[0])
-			return n
-		}
-		return version(entries[i].Name()) < version(entries[j].Name())
-	})
-	for _, entry := range entries {
-		versionText := strings.Split(strings.TrimPrefix(entry.Name(), "V"), "__")[0]
-		version, err := strconv.Atoi(versionText)
-		if err != nil {
-			return err
-		}
-		content, err := migrations.ReadFile("migrations/" + entry.Name())
-		if err != nil {
-			return err
-		}
-		checksum := fmt.Sprintf("%x", sha256.Sum256(content))
+	for _, file := range files {
+		versionText := strings.Split(strings.TrimPrefix(file.Name, "V"), "__")[0]
+		version, checksum := file.Version, file.Checksum
 		var count int
 		if err = tx.QueryRow(ctx, `SELECT count(*) FROM gentum_schema_migration WHERE version=$1`, version).Scan(&count); err != nil {
 			return err
@@ -85,7 +127,7 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 					return err
 				}
 				crc := crc32.NewIEEE()
-				scanner := bufio.NewScanner(strings.NewReader(strings.TrimPrefix(string(content), "\ufeff")))
+				scanner := bufio.NewScanner(strings.NewReader(strings.TrimPrefix(string(file.Content), "\ufeff")))
 				for scanner.Scan() {
 					crc.Write(scanner.Bytes())
 				}
@@ -99,7 +141,7 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 			}
 		}
 		if !adopted {
-			if _, err = tx.Exec(ctx, string(content)); err != nil {
+			if _, err = tx.Exec(ctx, string(file.Content)); err != nil {
 				return fmt.Errorf("migration V%d: %w", version, err)
 			}
 		}

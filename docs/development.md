@@ -28,7 +28,22 @@ Tauri selects the platform application data directory. On Linux it is normally `
 
 On Windows, the managed runtime converts Tauri's extended-length resource and data paths to conventional Windows paths before invoking PostgreSQL. This avoids `initdb` failing to locate its sibling `postgres.exe` through the Windows command shell, including installation paths containing spaces. The conversion does not move or recreate existing databases.
 
-No code adopts or deletes the old Docker volume. There is no automatic full-ledger migration from the retired browser application. Backups and any full-database transfer need an explicit offline procedure; CSV transaction files do not include the complete ledger state.
+No code adopts or deletes the old Docker volume. There is no automatic full-ledger migration from the retired browser application. CSV transaction files do not include the complete ledger state.
+
+Full local database backup and restore use the same private data directory and bundled PostgreSQL runtime:
+
+```bash
+./gentum backup /absolute/path/to/fictional-wallet.gentumbak
+./gentum restore /absolute/path/to/fictional-wallet.gentumbak
+```
+
+Close the desktop app first. `--data-dir` and `--postgres-dir` (or `GENTUM_DATA_DIR` and `GENTUM_POSTGRES_DIR`) override the default platform application data directory and `desktop/resources/postgres` resources. The commands build `backend/cmd/gentum-db` into the ignored `backend/bin/` directory.
+
+Restore only backups you created and trust. Checksums detect corruption but do not authenticate the source. PostgreSQL executes database definitions during restore. The combined uncompressed database dumps are limited to 16 GiB. Keep enough free space for the dumps and the restored cluster.
+
+Backups record the format version, application name, PostgreSQL major version and embedded schema migration history with checksums. Restore validates all of those and archive checksums before creating a staging cluster, and refuses invalid, unsupported or nonempty targets without changing them. The archive contains every ledger database, the registry and the saved selection token; it never contains plaintext PINs, recovery codes or database credentials. Treat every `.gentumbak` file as sensitive local data and never commit it. Desktop appearance preferences live in the webview profile outside PostgreSQL and are not included.
+
+The managed-runtime integration suite includes `TestFullDatabaseBackupAndRestoreDisposableStack`, which backs up a fictional PIN-protected wallet, restores it into a separate empty data directory, verifies accounts, exact balances, linked transfers, categories, budgets, schedules, registry selection, PIN/recovery configuration and recovery through the normal local-access flow, and checks invalid and nonempty targets are rejected.
 
 ## Checks
 
