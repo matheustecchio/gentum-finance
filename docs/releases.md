@@ -1,17 +1,38 @@
-# Automatic releases
+# Manual releases
 
-Every push to `main` publishes a release for the pushed tip after the full CI suite passes. Pull requests and manually dispatched desktop builds do not publish releases. A push containing multiple commits produces one downloadable release for its tip; intermediate first-parent commits still count toward version calculation.
+Pushes and pull requests targeting `main` run routine backend, frontend and website checks only. They never package or upload desktop installers, create tags or publish releases. Only the separate **Release** workflow produces desktop binaries and publishes GitHub Releases; it runs exclusively through `workflow_dispatch`.
 
-Versions are deterministic from the complete first-parent history: the root is 1.0.0, and each following mainline commit increments the minor if its message (or any commit introduced by its merge) contains `feat:` or `feat(scope):`, optionally with `!`. All other changes increment the patch. Minor increments reset the patch to zero. Major increments are deliberately not automatic, including for breaking changes.
+## Start a release
 
-Use Conventional Commit messages to identify features; the workflow does not infer product intent from code diffs. For example, `feat(budgets): add weekly limits` increments minor, while `fix: correct totals` and `docs: update guide` increment patch. Merge messages may be generic when the merged commits carry these prefixes. Squash merges must retain the feature prefix.
+1. Open the repository's **Actions** tab and select **Release**.
+2. Select **Run workflow** and choose the intended release branch/ref (normally `main`). The workflow must exist on the default branch before GitHub offers manual dispatch.
+3. Choose `bump`: **patch** (default), **minor**, or **major**.
+4. Click **Run workflow** and review the run for the selected commit. Dispatching Release authorizes publication when all gates pass; use a local desktop build for preview testing.
 
-The first release includes the existing mainline history in its calculation. Versions are embedded in frontend metadata, the Tauri configuration and the Rust application metadata in disposable CI checkouts. No bot commits or branch write access are needed. Do not rewrite main history or reuse generated version tags.
+Release resolves the version, runs end-to-end tests, and builds Linux and Windows installers in `release-linux` and `release-windows`. Before publication, routine backend, frontend and website checks, E2E and both desktop builds must all pass for the same commit. Failed or cancelled checks block publication. Passing checks for another commit do not qualify.
 
-GitHub Releases receive the Windows NSIS executable and Linux Debian package, with generated release notes. The publishing job alone receives `contents: write` through the built-in GitHub token. Repository or organization policy must allow this permission. No external token or signing secret is required for this publication flow.
+## Version selection and retries
 
-CI runs use separate concurrency groups per commit, so newer pushes do not cancel older releases. Failed checks prevent publication; rerun the failed workflow to retry. Rerunning an already published version leaves it intact. Separate concurrent releases can finish out of order; use the highest semantic version when choosing a download.
+Version resolution starts from the **highest semantic version among published stable releases**, ignoring drafts, prereleases and unpublished tags. It applies the selected bump once per release, regardless of the number or messages of commits since the last publication. For a highest stable version of `1.2.3`:
 
-This publishes releases and installers. In-app automatic download and installation require a separate updater integration.
+| Bump | Next version |
+| --- | --- |
+| `patch` (default) | `1.2.4` |
+| `minor` | `1.3.0` |
+| `major` | `2.0.0` |
 
-Validation: `python -m unittest discover -s scripts -p test_release.py`.
+With no published stable release, the first version is **1.0.0**, regardless of the bump selection or repository history. Conventional Commit prefixes do not affect version selection.
+
+Failed or cancelled runs do not consume a version. Retry with the same bump; if no stable release has been published meanwhile, the calculated version remains the same. If another release has been published, resolution uses that new highest stable version. Duplicate-release protection preserves an already published version rather than overwriting its assets or reusing its tag.
+
+Versions are embedded in frontend metadata, the Tauri configuration and Rust application metadata in disposable CI checkouts. No bot commits are needed. Do not reuse published version tags.
+
+## Published artifacts and permissions
+
+GitHub Releases receive the Windows NSIS `.exe` and Linux Debian `.deb`, with generated release notes. The publishing job alone receives `contents: write` through the built-in GitHub token; validation and build jobs retain read-only permissions. Repository or organization policy must allow publication. No external token or signing secret is required for this publication flow.
+
+The standalone Windows preview workflow is retired. For local builds, see [development checks](development.md#checks). For required PR checks after moving E2E and packaging out of CI, see [review and checks](workflow.md#6-review-and-checks).
+
+This publishes releases and installers. In-app automatic download and installation require a separate updater integration. Website deployment is separate.
+
+Version helper validation: `python -m unittest discover -s scripts -p test_release.py`.

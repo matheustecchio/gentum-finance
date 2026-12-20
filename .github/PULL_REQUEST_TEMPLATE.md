@@ -17,6 +17,7 @@
 ## Verification
 
 <!-- List exact commands and outcomes. Mark unavailable or blocked checks explicitly. -->
+<!-- Routine PR CI runs backend, frontend and website checks. E2E and Linux/Windows installer jobs run only in manual Release; mark desktop validation unavailable when not run. For workflow changes, review required PR checks so moved Release jobs do not block merges. -->
 
 - [ ] Backend unit tests
 - [ ] PostgreSQL integration tests

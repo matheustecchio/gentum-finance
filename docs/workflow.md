@@ -47,8 +47,7 @@ Keep the branch limited to one coherent outcome. Stage explicit paths and split 
 
 Run the checks listed in [CONTRIBUTING.md](../CONTRIBUTING.md). Record exact results and clearly identify checks that were skipped, blocked, or unavailable.
 
-For manual desktop testing before opening a PR, build locally or dispatch the
-Windows installer build on the working branch as described in the
+For manual desktop testing before opening a PR, build locally as described in the
 [development guide](development.md#checks). No integration branch is required.
 
 ## 4. Push safely
@@ -83,6 +82,10 @@ Reviewers should verify:
 
 Address review with focused follow-up commits. Do not merge while required work or failing checks remain.
 
+Routine CI on pushes and PRs targeting `main` contains `backend-checks`, `backend-tests`, `frontend-checks`, `frontend-tests` and `website-checks`. It does not package installers or publish releases. E2E and installer builds run only in the manually dispatched **Release** workflow.
+
+When adopting this split, maintainers must inspect the current `main` branch protection and rulesets, confirm the routine check names from remote PR runs, and update any required-check list accordingly. Remove `release-version`, `end-to-end`, `desktop-linux`, `desktop-windows` and `release` if previously required; do not require the new Release-only `release-linux` or `release-windows` jobs for PRs. Otherwise a PR can remain blocked waiting for a workflow that never runs on it. This is a policy review checklist, not a claim that remote settings have been changed. Release must still require successful routine checks, E2E and both builds for its exact commit before publication.
+
 ## 7. Merge and clean up
 
 The repository owner selects the merge method and performs or authorizes the merge. GitHub currently allows merge commits, squash merges, and rebase merges; the repository does not yet enforce one method. Do not create a merge commit or merge into `main` from an automated coding session unless explicitly requested.
@@ -102,7 +105,7 @@ Verified on 2026-08-30 for `matheustecchio/ledger-app`:
 - secret scanning and push protection are enabled;
 - private vulnerability reporting and Dependabot security updates are disabled.
 
-These are observations, not guarantees. Re-check GitHub before claiming a check, approval, merge strategy, or security mechanism is enforced. The current `.github/workflows/ci.yml` defines backend checks and integration tests, frontend checks and coverage, a test-only browser fixture suite, a Linux desktop package/native smoke job and a static website build. Native tests use bundled PostgreSQL and fictional application data. The browser HTTP harness is never packaged. Pull requests validate and upload installer/test artifacts. Successful pushes to `main` also publish installers through the release job, as described in [automatic releases](releases.md). The manual desktop build only uploads a preview installer; these workflows do not deploy the site. A workflow does not configure branch protection; the historical settings above are not a current enforcement claim.
+These are historical observations, not guarantees. Re-check GitHub before claiming a check, approval, merge strategy, or security mechanism is enforced. Routine CI now covers backend checks and integration tests, frontend checks and coverage, and a static website build. The separate [manual Release](releases.md) workflow owns version resolution, the test-only browser fixture suite, Linux and Windows packaging/native smoke, and publication. Native tests use bundled PostgreSQL and fictional application data. The browser HTTP harness is never packaged. The standalone Windows preview workflow is retired. These workflows do not deploy the site. A workflow does not configure branch protection; the historical settings above are not a current enforcement claim.
 
 ## Recommended GitHub hardening
 

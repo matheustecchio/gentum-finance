@@ -74,10 +74,11 @@ go build -o bin/gentum-backend ./cmd/desktop
 
 Coverage commands are `go test -coverprofile=coverage.out ./...` in `backend/` and `npm run test:coverage` in `frontend/`. No percentage threshold is currently enforced. For delivery changes, follow the native, IPC, managed-runtime and browser-fixture checks in [development](docs/development.md). The production application has no HTTP listener; the HTTP acceptance harness is gated and test-only.
 
-For manual testing, build the desktop app locally or dispatch **Desktop Windows build**
-on the working branch and download its installer artifact. See the
+For manual testing, build the desktop app locally. See the
 [development guide](docs/development.md#checks) for commands and details.
 No integration branch or promotion PR is required.
+
+Pushes and pull requests targeting `main` run backend, frontend and website checks without desktop packaging or publication. Maintainers start **Release** separately through **Actions → Run workflow**; see [manual releases](docs/releases.md). Review branch protection when moving checks: E2E and installer jobs belong to Release and must not remain required PR checks. See [review and checks](docs/workflow.md#6-review-and-checks).
 
 ## Commit the work
 

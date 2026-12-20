@@ -87,11 +87,13 @@ When commits are requested:
 7. Target `main` for implementation pull requests, complete `.github/PULL_REQUEST_TEMPLATE.md`, and report exact passing, blocked, skipped, or unavailable checks. Use `gh pr create --base main` or the equivalent explicit base in the GitHub tool.
 8. Leave review and merge to the repository owner unless explicitly asked to perform them.
 
-Pull requests to `main` run the full CI suite, including desktop installer builds.
-For manual testing before a PR, build the desktop app locally or dispatch
-`.github/workflows/desktop-build.yml` on the working branch to build a Windows
-installer. No integration branch or promotion PR is required. Build-only CI does
-not waive the local validation requirements above.
+Pull requests and pushes to `main` run backend, frontend and website checks only.
+For manual testing before a PR, build the desktop app locally. Maintainers start
+the separate **Release** workflow through **Actions → Run workflow**, selecting a
+`patch` (default), `minor` or `major` bump from the highest published stable version;
+the first release is `1.0.0`. Only Release runs E2E and produces desktop installers.
+See `docs/releases.md` for publication gates and retries. No integration branch or
+promotion PR is required. CI does not waive the local validation requirements above.
 
 Do not claim GitHub enforcement merely because project policy requires a check. Confirm that the corresponding workflow and branch rule exist remotely. Do not create merge commits, merge into `main`, publish, deploy, release, or run production migrations without explicit authorization.
 
