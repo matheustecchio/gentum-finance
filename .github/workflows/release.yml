@@ -30,6 +30,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: python3 -m unittest discover -s scripts -p test_release.py
+      - name: Require the repository verification key
+        env:
+          PUBLIC_KEY: ${{ vars.GENTUM_UPDATER_PUBLIC_KEY }}
+        run: test -n "$PUBLIC_KEY"
       - id: version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -94,6 +98,8 @@ jobs:
           GENTUM_DESKTOP_POSTGRES_DIR="$GITHUB_WORKSPACE/desktop/resources/postgres" go -C backend test -race -tags=integration ./internal/desktop
           node scripts/desktop-check.mjs
       - run: npm --prefix frontend run desktop:build
+        env:
+          GENTUM_UPDATER_PUBLIC_KEY: ${{ vars.GENTUM_UPDATER_PUBLIC_KEY }}
       - run: cargo install tauri-driver --version 2.1.0 --locked
       - run: dbus-run-session -- node scripts/native-smoke.mjs
       - uses: actions/upload-artifact@v4
@@ -174,6 +180,8 @@ jobs:
             Remove-Item $temporary, $output, $errors -Recurse -Force -ErrorAction SilentlyContinue
           }
       - run: npm --prefix frontend run desktop:build
+        env:
+          GENTUM_UPDATER_PUBLIC_KEY: ${{ vars.GENTUM_UPDATER_PUBLIC_KEY }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -183,16 +191,43 @@ jobs:
           retention-days: 7
 
   release:
+    environment: release
     needs: [checks, release-version, end-to-end, release-linux, release-windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - run: npm --prefix frontend ci --ignore-scripts
+      - run: sudo apt-get update && sudo apt-get install -y minisign
       - uses: actions/download-artifact@v4
         with:
           pattern: '*-desktop'
           path: installers
           merge-multiple: true
+      - name: Sign and verify both installers
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          PUBLIC_KEY: ${{ vars.GENTUM_UPDATER_PUBLIC_KEY }}
+          VERSION: ${{ needs.release-version.outputs.version }}
+        run: |
+          set -euo pipefail
+          test -n "$PUBLIC_KEY"
+          printf '%s' "$PUBLIC_KEY" > gentum.pub
+          base64 -d gentum.pub > updater.pub
+          while IFS= read -r -d '' file; do
+            frontend/node_modules/.bin/tauri signer sign --app-version "$VERSION" "$file"
+            base64 -d "$file.sig" > signature
+            minisign -Vm "$file" -p updater.pub -x signature
+            head -c 1024 "$file" > draft-tampered
+            if minisign -Vm draft-tampered -p updater.pub -x signature; then exit 1; fi
+          done < <(find installers -type f \( -name '*.deb' -o -name '*.exe' \) -print0)
       - name: Publish installers and generated release notes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -206,7 +241,15 @@ jobs:
           test "${#files[@]}" -eq 2
           tag="v$VERSION"
           if gh release view "$tag" >/dev/null 2>&1; then
+            if [[ $(gh release view "$tag" --json isDraft --jq .isDraft) == true ]]; then
+              echo "Inspect the existing draft before retrying"
+              exit 1
+            fi
             echo "Release $tag already published"
             exit 0
           fi
-          gh release create "$tag" "${files[@]}" --target "$COMMIT" --title "$tag" --generate-notes
+          gh release create "$tag" "${files[@]}" --draft --target "$COMMIT" --title "$tag" --generate-notes
+          gh api "$(gh release view "$tag" --json apiUrl --jq .apiUrl)" > draft.json
+          python scripts/update_manifest.py "$VERSION"
+          gh release upload "$tag" gentum.pub latest.json
+          gh release edit "$tag" --draft=false --latest

@@ -4,6 +4,10 @@ fn main() {
             "backend_start",
             "backend_request",
             "save_export",
+            "update_status",
+            "check_update",
+            "install_update",
+            "open_downloads",
             "open_license",
         ]),
     ))

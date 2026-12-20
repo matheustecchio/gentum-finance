@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod updates;
 use base64::Engine;
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, io::Write, process::Stdio, time::Duration};
@@ -245,6 +246,15 @@ async fn save_export(app: tauri::AppHandle, filename: String, data: String) -> R
 #[tauri::command]
 async fn open_license() -> Result<(), String> {
     const LICENSE: &str = "https://github.com/matheustecchio/gentum-finance/blob/main/LICENSE";
+    open_page(LICENSE).await
+}
+
+#[tauri::command]
+async fn open_downloads() -> Result<(), String> {
+    open_page("https://github.com/matheustecchio/gentum-finance/releases/latest").await
+}
+
+async fn open_page(url: &str) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     let mut browser = {
         let mut command = Command::new("rundll32.exe");
@@ -256,11 +266,11 @@ async fn open_license() -> Result<(), String> {
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     let mut browser = Command::new("xdg-open");
 
-    let status = browser.arg(LICENSE).status().await.map_err(|e| e.to_string())?;
+    let status = browser.arg(url).status().await.map_err(|e| e.to_string())?;
     if status.success() {
         Ok(())
     } else {
-        Err("Could not open the project license".into())
+        Err("Could not open browser".into())
     }
 }
 
@@ -288,11 +298,17 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::Pending::default())
         .manage(Runtime::default())
         .invoke_handler(tauri::generate_handler![
             backend_start,
             backend_request,
             save_export,
+            updates::update_status,
+            updates::check_update,
+            updates::install_update,
+            open_downloads,
             open_license
         ])
         .build(tauri::generate_context!())

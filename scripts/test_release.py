@@ -61,5 +61,31 @@ class VersionTests(unittest.TestCase):
         self.assertEqual(output.read_text(), 'existing=value\nversion=0.0.1\nversion=0.0.1\n')
 
 
+class ManifestTests(unittest.TestCase):
+    def test_signed_pair(self):
+        import hashlib
+        from update_manifest import manifest
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            draft = {"assets": [], "body": "Notes"}
+            for ext in ("exe", "deb"):
+                name = "Gentum Finance." + ext
+                (root / name).write_bytes(b"test")
+                (root / (name + ".sig")).write_text("signature")
+                draft["assets"].append(dict(name=name.replace(" ", "."), size=4,
+                    state="uploaded", digest="sha256:" + hashlib.sha256(b"test").hexdigest()))
+            feed = manifest("1.2.3", draft, root)
+            for platform, ext in (("linux", "deb"), ("windows", "exe")):
+                entry = feed["platforms"][platform + "-x86_64"]
+                self.assertTrue(entry["url"].endswith("/v1.2.3/Gentum.Finance." + ext))
+                self.assertEqual(entry["signature"], "signature")
+            (root / name).write_bytes(b"fake")
+            with self.assertRaises(ValueError):
+                manifest("1.2.3", draft, root)
+            draft["assets"].pop()
+            with self.assertRaises(ValueError):
+                manifest("1.2.3", draft, root)
+
+
 if __name__ == '__main__':
     unittest.main()

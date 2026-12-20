@@ -1,3 +1,4 @@
+import { useUpdates } from "./Updates";
 import { summaryQuery, summarySnapshot, type SummaryResponse } from "./contract";
 import { About, SettingsIcon } from "./About";
 import { Appearance } from "./Appearance";
@@ -183,10 +184,12 @@ const sections = ["Appearance", "Accounts", "Categories", "Databases", "Security
 type SettingsSection = typeof sections[number];
 
 export function FinanceApp() {
+  const updates = useUpdates();
   const [setupDismissed, setSetupDismissed] = useState(false);
   return (
     <LocalAccess>
       <Wallet
+        updates={updates}
         setupDismissed={setupDismissed}
         dismissSetup={() => setSetupDismissed(true)}
       />
@@ -194,9 +197,11 @@ export function FinanceApp() {
   );
 }
 function Wallet({
+  updates,
   setupDismissed,
   dismissSetup,
 }: {
+  updates: ReturnType<typeof useUpdates>;
   setupDismissed: boolean;
   dismissSetup: () => void;
 }) {
@@ -410,6 +415,7 @@ function Wallet({
           </div>
 
         </header>
+        {!settings && updates.banner}
         {!settings && notice && (
           <p role="status" className="notice">
             {notice}
@@ -644,7 +650,7 @@ function Wallet({
                 )}
                 {settings === "Databases" && <Databases />}
                 {settings === "Security" && <AccessSettings />}
-                {settings === "About" && <About database={status.databaseName || "My database"} />}
+                {settings === "About" && <><About database={status.databaseName || "My database"} />{updates.panel}</>}
               </div>
             </div>
           </dialog>
