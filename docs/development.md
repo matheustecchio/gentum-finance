@@ -47,8 +47,8 @@ The managed-runtime integration suite includes `TestFullDatabaseBackupAndRestore
 
 ## Checks
 
-Pull requests to `main` and pushes to `main` run the full CI workflow,
-including Linux and Windows desktop installer builds. Work branches start from
+Pull requests to `main` and pushes to `main` run backend, frontend and website
+checks without packaging or publishing installers. Work branches start from
 `main` and open pull requests directly against it.
 
 For manual testing, build the desktop app locally:
@@ -58,13 +58,12 @@ npm --prefix frontend ci
 npm --prefix frontend run desktop:build
 ```
 
-Alternatively, run **Desktop Windows build** (`.github/workflows/desktop-build.yml`)
-from GitHub Actions with **Run workflow**, selecting the working branch. The
-workflow must first exist on the default branch for manual dispatch to be
-available. Download the NSIS `.exe` from the run's `windows-desktop-preview`
-artifact (retained for seven days) and install it for manual testing. This
-build-only workflow includes the frontend TypeScript check but does not run the
-automated test suites or publish a release.
+The standalone Windows preview workflow is retired. Maintainers start the
+separate **Release** workflow through **Actions → Run workflow** to run E2E,
+build both installers and publish after all checks pass for the same commit.
+Choose `patch` (default), `minor` or `major`; the version starts from the highest
+published stable release, or `1.0.0` for the first release. This is a publishing
+operation. See [manual releases](releases.md) for gates and retries.
 
 ```bash
 cd backend

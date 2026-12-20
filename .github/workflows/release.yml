@@ -1,0 +1,212 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Semantic version increment
+        type: choice
+        required: true
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+  release-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 -m unittest discover -s scripts -p test_release.py
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          gh api --paginate repos/${{ github.repository }}/releases --slurp > releases.json
+          python scripts/release.py plan releases.json "$BUMP"
+  end-to-end:
+    timeout-minutes: 25
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm --prefix frontend ci
+      - run: sudo apt-get update && sudo apt-get install -y build-essential bison flex perl patchelf
+      - run: python3 scripts/prepare-desktop.py
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: node scripts/check-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-report
+          path: frontend/playwright-report
+          retention-days: 7
+  release-linux:
+    needs: release-version
+    timeout-minutes: 40
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Apply release version
+        run: python scripts/release.py "${{ needs.release-version.outputs.version }}"
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install native build and test prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bison flex perl patchelf dbus-x11 libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev webkit2gtk-driver xvfb xauth
+          rustup update stable --no-self-update
+          rustup default stable
+      - run: npm --prefix frontend ci
+      - run: python3 scripts/prepare-desktop.py
+      - run: cargo test --locked --manifest-path desktop/Cargo.toml
+      - name: Test managed PostgreSQL and private IPC
+        run: |
+          GENTUM_DESKTOP_POSTGRES_DIR="$GITHUB_WORKSPACE/desktop/resources/postgres" go -C backend test -race -tags=integration ./internal/desktop
+          node scripts/desktop-check.mjs
+      - run: npm --prefix frontend run desktop:build
+      - run: cargo install tauri-driver --version 2.1.0 --locked
+      - run: dbus-run-session -- node scripts/native-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-desktop
+          path: |
+            desktop/target/release/bundle/deb/*.deb
+            desktop/target/native-smoke.png
+          retention-days: 7
+  release-windows:
+    needs: release-version
+    timeout-minutes: 50
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v6
+      - name: Apply release version
+        run: python scripts/release.py "${{ needs.release-version.outputs.version }}"
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Install PostgreSQL build tools
+        run: |
+          python -m pip install meson ninja
+          choco install winflexbison3 --no-progress --yes
+      - run: npm --prefix frontend ci
+      - run: python scripts/prepare-desktop.py
+      - run: cargo test --locked --manifest-path desktop/Cargo.toml
+      - name: Test managed PostgreSQL, exclusive storage and crash recovery
+        shell: pwsh
+        run: |
+          # PostgreSQL deliberately refuses to run with an elevated Windows token.
+          # GitHub's hosted Windows runner is runneradmin, so execute the desktop
+          # lifecycle checks under a temporary standard local account. A packaged
+          # desktop app is launched by the interactive, non-elevated user too.
+          # Windows local account names are limited to 20 characters (10 + 10).
+          $name = "gentum-ci-$([guid]::NewGuid().ToString('N').Substring(0, 10))"
+          $password = ConvertTo-SecureString ([guid]::NewGuid().ToString('N') + 'aA1!') -AsPlainText -Force
+          $user = New-LocalUser -Name $name -Password $password -PasswordNeverExpires -AccountNeverExpires
+          $credential = [pscredential]::new("$env:COMPUTERNAME\$name", $password)
+          $temporary = Join-Path $env:RUNNER_TEMP $name
+          New-Item -ItemType Directory -Path $temporary | Out-Null
+          & icacls $temporary /grant "$env:COMPUTERNAME\${name}:(OI)(CI)F" | Out-Null
+          $test = Join-Path $temporary 'desktop-integration.test.exe'
+          go -C backend test -race -tags=integration -c -o $test ./internal/desktop
+          $node = (Get-Command node -ErrorAction Stop).Source
+          $output = Join-Path $env:RUNNER_TEMP "$name.out"
+          $errors = Join-Path $env:RUNNER_TEMP "$name.err"
+          $command = @"
+          `$env:GENTUM_DESKTOP_POSTGRES_DIR = '$env:GITHUB_WORKSPACE\desktop\resources\postgres'
+          `$env:TEMP = '$temporary'
+          `$env:TMP = '$temporary'
+          Set-Location '$env:GITHUB_WORKSPACE'
+          & '$test'
+          if (`$LASTEXITCODE -ne 0) { exit `$LASTEXITCODE }
+          & '$node' scripts/desktop-check.mjs
+          exit `$LASTEXITCODE
+          "@
+          try {
+            $process = Start-Process pwsh -Credential $credential -ArgumentList @('-NoProfile', '-NonInteractive', '-Command', $command) -RedirectStandardOutput $output -RedirectStandardError $errors -Wait -PassThru
+            Get-Content $output
+            Get-Content $errors
+            if ($process.ExitCode -ne 0) { exit $process.ExitCode }
+          } finally {
+            Remove-LocalUser -Name $user.Name
+            Remove-Item $temporary, $output, $errors -Recurse -Force -ErrorAction SilentlyContinue
+          }
+      - run: npm --prefix frontend run desktop:build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-desktop
+          path: |
+            desktop/target/release/bundle/nsis/*.exe
+          retention-days: 7
+
+  release:
+    needs: [checks, release-version, end-to-end, release-linux, release-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-desktop'
+          path: installers
+          merge-multiple: true
+      - name: Publish installers and generated release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.release-version.outputs.version }}
+          COMMIT: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' files < <(find installers -type f \( -name '*.deb' -o -name '*.exe' \) -print0)
+          test "${#files[@]}" -eq 2
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already published"
+            exit 0
+          fi
+          gh release create "$tag" "${files[@]}" --target "$COMMIT" --title "$tag" --generate-notes
