@@ -16,16 +16,54 @@ This is an early MVP. Use fictional data while evaluating it. The PIN is an app 
 
 ## Build from source
 
-Use Go 1.26.9+, Node.js 20.19+, Python 3.12+, Rust stable, a C compiler, make, Perl, Bison, Flex, patchelf and the [Tauri Linux prerequisites](https://v2.tauri.app/start/prerequisites/). On Debian/Ubuntu these include WebKitGTK 4.1, GTK 3, Ayatana AppIndicator, librsvg and OpenSSL development packages.
+Install Git, Go 1.26.9+, Node.js 22.12+ with npm, Python 3.12+ and stable Rust with Cargo. Start in an empty directory on the target system. The example uses stable tag v1.0.41. The release script writes the matching version into the local project files.
 
-```bash
-npm --prefix frontend ci
-./gentum build
+### Windows x64 (PowerShell)
+
+Install Visual Studio 2022 Build Tools with Desktop development with C++ and the Windows SDK, WebView2 Runtime, Perl and WinFlexBison (Chocolatey package winflexbison3). Use x64 Developer PowerShell with the MSVC Rust toolchain and the Python Scripts directory on PATH.
+
+```powershell
+git clone https://github.com/matheustecchio/gentum-finance.git
+cd gentum-finance
+git switch --detach v1.0.41
+python scripts/release.py 1.0.41
+python -m pip install meson ninja
+npm.cmd --prefix frontend ci
+python scripts/prepare-desktop.py
+cd desktop
+..\frontend\node_modules\.bin\tauri.cmd build --bundles nsis
 ```
 
-The build verifies and builds the official pinned PostgreSQL source archive, compiles the Go sidecar and packages local assets. The `.deb` is written under `desktop/target/release/bundle/deb/`. Install the package using your distribution's package installer, then open Gentum Finance from the application menu. The first launch initializes its local data without downloading a runtime.
+Installer from the repository root: `desktop/target/release/bundle/nsis/*.exe`.
 
-For development, use `./gentum dev`. Build the public site with `./gentum website`; the static output is `website/dist/`.
+### Linux x86_64 (Bash)
+
+Use Ubuntu 24.04 or a compatible system. Run only the package installation commands with sudo.
+
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential bison flex perl patchelf pkg-config \
+  libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+  librsvg2-dev libssl-dev
+git clone https://github.com/matheustecchio/gentum-finance.git
+cd gentum-finance
+git switch --detach v1.0.41
+python3 scripts/release.py 1.0.41
+npm --prefix frontend ci
+npm --prefix frontend run desktop:build -- --bundles deb
+```
+
+Installer from the repository root: `desktop/target/release/bundle/deb/*.deb`.
+
+### Verify and update
+
+Check that the build finishes without errors and the installer name contains 1.0.41. Install it, launch Gentum Finance as a regular user and create a test ledger with fictional data. Reopen the app and confirm the ledger is still there. Local Windows builds are unsigned and may also be blocked by Smart App Control. Keep Windows security protections enabled.
+
+For development, replace the final build command with `..\frontend\node_modules\.bin\tauri.cmd dev` on Windows or `npm --prefix frontend run desktop:dev` on Linux. Development mode opens a live window without creating an installer.
+
+To update, back up your data, close the app and repeat the steps in a fresh directory using a newer stable tag and its matching version without the leading v. Install the new package manually. Signed updates are planned in [#74](https://github.com/matheustecchio/gentum-finance/issues/74).
+
+Build the public site with `./gentum website`. The static output is `website/dist/`.
 
 ## Backup and restore
 
