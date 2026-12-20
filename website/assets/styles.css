@@ -14,4 +14,16 @@
 .download-actions .button{width:min(100%,310px)}
 .download p.warning{margin-top:16px;color:#edbf83}
 @media(max-width:480px){.header nav{flex-wrap:wrap;gap:8px}.header nav a{font-size:10px}h1{font-size:10vw}.balance{font-size:32px}.cashflow strong{font-size:11px}}
-#build-from-source{scroll-margin-block-start:40vh}
+#build-from-source{grid-column:1/-1;min-width:0;margin-top:-52px;border-top:1px solid var(--border);padding-top:22px;scroll-margin-top:24px}
+.build-heading,summary{display:flex;align-items:center;justify-content:space-between}
+.build-heading h3{margin:0;font-size:15px;font-weight:500}
+#build-from-source p{max-width:none;margin:6px 0 14px;font-size:11px;overflow-wrap:anywhere}
+details{border-top:1px solid var(--border)}
+summary{padding:10px 0;cursor:pointer;font-size:12px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--income);font-size:16px}
+details[open] summary::after{content:"−"}
+summary:hover,summary:focus-visible,details[open] summary{color:var(--income)}
+pre{background:var(--surface);padding:16px;overflow:auto;line-height:1.75;font-size:12px}
+code{font-family:inherit}
+@media(max-width:1000px){#build-from-source{margin-top:0}}

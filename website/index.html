@@ -6,6 +6,7 @@
   <meta name="description" content="Gentum Finance is a local personal finance app for accounts, transactions, budgets, and a clearer view of your money. Available for Windows and Linux.">
   <meta name="theme-color" content="#0a0a0a">
   <title>Gentum Finance | Your money, in perspective</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/gentum.png">
   <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
@@ -63,7 +64,42 @@
         <a class="button" href="https://github.com/matheustecchio/gentum-finance/releases/download/v1.0.41/Gentum.Finance_1.0.41_x64-setup.exe">Windows x64 <span> .exe ↓</span></a>
         <a class="button" href="https://github.com/matheustecchio/gentum-finance/releases/download/v1.0.41/Gentum.Finance_1.0.41_amd64.deb">Linux x64 <span>.deb ↓</span></a>
         <a class="text-link" href="https://github.com/matheustecchio/gentum-finance/releases/latest">Latest release on GitHub ↗</a>
-        <a class="text-link" id="build-from-source" href="https://github.com/matheustecchio/gentum-finance#build-from-source">Build from source ↗</a>
+      </div>
+      <div id="build-from-source">
+        <div class="build-heading">
+          <h3>Build from source</h3>
+          <a class="text-link" href="https://github.com/matheustecchio/gentum-finance#build-from-source">Full guide ↗</a>
+        </div>
+        <p>v1.0.41 · Git, Go 1.26.9+, Node.js 22.12+ with npm, Python 3.12+ and stable Rust with Cargo</p>
+        <details name="platform">
+          <summary>Windows x64 &middot; PowerShell</summary>
+          <p>Install Visual Studio 2022 Build Tools with Desktop development with C++ and the Windows SDK, WebView2 Runtime, Perl and WinFlexBison (Chocolatey package winflexbison3). Use x64 Developer PowerShell with the MSVC Rust toolchain and the Python Scripts directory on PATH.</p>
+          <pre><code>git clone https://github.com/matheustecchio/gentum-finance.git
+cd gentum-finance
+git switch --detach v1.0.41
+python scripts/release.py 1.0.41
+python -m pip install meson ninja
+npm.cmd --prefix frontend ci
+python scripts/prepare-desktop.py
+cd desktop
+..\frontend\node_modules\.bin\tauri.cmd build --bundles nsis</code></pre>
+          <p>Installer from the repository root<br><code>desktop/target/release/bundle/nsis/*.exe</code></p>
+        </details>
+        <details name="platform">
+          <summary>Linux x86_64 &middot; Bash</summary>
+          <p>Use Ubuntu 24.04 or a compatible system. Run only the package installation commands with sudo.</p>
+          <pre><code>sudo apt-get update
+sudo apt-get install -y build-essential bison flex perl patchelf pkg-config \
+  libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+  librsvg2-dev libssl-dev
+git clone https://github.com/matheustecchio/gentum-finance.git
+cd gentum-finance
+git switch --detach v1.0.41
+python3 scripts/release.py 1.0.41
+npm --prefix frontend ci
+npm --prefix frontend run desktop:build -- --bundles deb</code></pre>
+          <p>Installer from the repository root<br><code>desktop/target/release/bundle/deb/*.deb</code></p>
+        </details>
       </div>
     </section>
     <section class="local-section" id="privacy" aria-labelledby="privacy-title">
