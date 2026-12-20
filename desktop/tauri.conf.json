@@ -9,6 +9,14 @@
     "devUrl": "http://127.0.0.1:5173",
     "frontendDist": "../frontend/dist"
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "requireSignedVersion": true,
+      "allowDowngrades": false,
+      "endpoints": ["https://github.com/matheustecchio/gentum-finance/releases/latest/download/latest.json"]
+    }
+  },
   "app": {
     "windows": [
       {

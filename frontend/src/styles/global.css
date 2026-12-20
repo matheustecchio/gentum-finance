@@ -901,3 +901,7 @@ summary:hover { color: var(--text); }
   .transaction-dialog .form-grid { padding: 16px; gap: 12px; }
   .transaction-actions { padding: 14px 16px; }
 }
+
+.updates { margin-block: 16px; overflow-wrap: anywhere; }
+.updates button { margin: 4px 8px 4px 0; }
+.release-notes { white-space: pre-wrap; max-height: 12rem; overflow: auto; }
