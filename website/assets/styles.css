@@ -14,11 +14,4 @@
 .download-actions .button{width:min(100%,310px)}
 .download p.warning{margin-top:16px;color:#edbf83}
 @media(max-width:480px){.header nav{flex-wrap:wrap;gap:8px}.header nav a{font-size:10px}h1{font-size:10vw}.balance{font-size:32px}.cashflow strong{font-size:11px}}
-.source{border-top:1px solid var(--border);padding-block:clamp(48px,7vw,96px);overflow-wrap:anywhere}
-.source p:not(.eyebrow){color:var(--muted);max-width:90ch}
-.source a,.source code{color:var(--text)}
-.source h3{margin:32px 0 12px}
-.source-platforms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
-.source pre{background:var(--surface);border:1px solid var(--border);padding:16px;white-space:pre-wrap;font-size:13px;line-height:1.75}
-.source code{font-family:inherit}
-@media(max-width:1000px){.source-platforms{grid-template-columns:minmax(0,1fr);gap:0}}
+#build-from-source{scroll-margin-block-start:40vh}
