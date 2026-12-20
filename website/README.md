@@ -20,9 +20,7 @@ All runtime assets are local, including JetBrains Mono and its SIL Open Font Lic
 
 Only the contents of `dist/` belong on a static host. Do not deploy the repository, application frontend, backend, desktop package sources, databases, or local configuration with this site. Assets use relative paths so the site also works below a host subdirectory. There are no server routes or environment variables.
 
-No hosting or release publication is configured or performed by this directory. The page accurately states that desktop packaging is in development and no public installer is available. Its release link opens the project's GitHub Releases page and is not an installer link.
-
-When a desktop release is published, verify the actual supported platforms and published release assets before replacing the availability notice with download links. Keep platform names, filenames, version information, and release claims tied to those real artifacts. Never add a placeholder installer URL.
+Run **Publish website** manually on main to deploy the checked static build to [GitHub Pages](https://matheustecchio.github.io/gentum-finance/). CI and Release do not deploy the site. Update the version, filenames and signing notice in index.html after verifying new release assets. The Analytics screenshot uses the test interface with fictional data.
 
 ## Content
 
