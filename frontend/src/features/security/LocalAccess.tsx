@@ -1,3 +1,4 @@
+import { Brand } from "../../app/Brand";
 import { saveExport } from "../../desktop";
 import {
   createContext,
@@ -179,7 +180,7 @@ function AccessScreen({
   return (
     <main className="auth-shell">
       <div className="auth-intro">
-        <span className="eyebrow">GENTUM FINANCE</span>
+        <Brand />
         <h1>
           Your money.
           <br />

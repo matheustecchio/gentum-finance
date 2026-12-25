@@ -8,18 +8,16 @@
 :root[data-font="Geist"] { --font: Geist, "Segoe UI", sans-serif; }
 :root[data-theme="Carbon"], [data-preview="Carbon"] {
   --rail: #202020;
-  --rail-active: #353535;
   --canvas: #0a0a0a;
   --surface: #171717;
   --surface-raised: #202020;
   --surface-hover: #292929;
   --border: #ffffff16;
   --muted: #acacac;
-  --primary-fill: #e5e5e5;
+  --primary-fill: #79acff;
 }
 :root[data-theme="Midnight"], [data-preview="Midnight"] {
   --rail: #151c2d;
-  --rail-active: #2b3859;
   --canvas: #0c111d;
   --surface: #121a2a;
   --surface-raised: #1c263c;
@@ -27,14 +25,13 @@
   --border: #2a3550;
   --text: #eef2ff;
   --muted: #acb9d1;
-  --primary-fill: #bccaff;
+  --primary-fill: #c1ceff;
   --chart-grid: #33425e;
   --chart-muted: #9cacc6;
 }
 :root[data-theme="Linen"], [data-preview="Linen"] {
   color-scheme: light;
   --rail: #ebe8de;
-  --rail-active: #dbd7c9;
   --canvas: #f7f5ef;
   --surface: #fffef9;
   --surface-raised: #f1eee5;
@@ -42,7 +39,7 @@
   --border: #dcd8cc;
   --text: #282922;
   --muted: #646354;
-  --primary-fill: #314a40;
+  --primary-fill: #375849;
   --chart-grid: #dedace;
   --chart-muted: #696956;
 }
@@ -89,8 +86,8 @@
   width: 35%;
   box-shadow: 0 12px #8887, 0 24px #8885, 0 36px #8885;
 }
-[data-preview="White"] { --rail: #e1e4e9; --canvas: #fff; --primary-fill: #202228; }
-[data-preview="Carbon Darker"] { --rail: #101010; --canvas: #0a0a0a; --primary-fill: #eee; }
+[data-preview="White"] { --rail: #e1e4e9; --canvas: #fff; --primary-fill: #245cd1; }
+[data-preview="Carbon Darker"] { --rail: #101010; --canvas: #0a0a0a; --primary-fill: #79acff; }
 
 :root[data-theme="Dracula"], [data-preview="Dracula"] {
   --rail: #20212c;
@@ -187,7 +184,6 @@
          [data-theme="Latte"], [data-theme="Rose Pine Dawn"], [data-theme="Solarized Light"], [data-theme="Frost"]) {
   --chart-grid: var(--border);
   --chart-muted: var(--muted);
-  --rail-active: var(--surface-hover);
 }
 :root[data-accent="Auto"]:is([data-theme="Dracula"], [data-theme="Mocha"], [data-theme="Nord"],
          [data-theme="Latte"], [data-theme="Rose Pine Dawn"], [data-theme="Solarized Light"], [data-theme="Frost"]) {

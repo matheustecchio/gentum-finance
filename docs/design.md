@@ -1,10 +1,10 @@
 # Interface design
 
-Gentum uses a dark neutral interface with white controls and semantic colors for financial data. The interface runs inside the local Tauri desktop application. The public website is a separate static surface.
+Gentum uses adaptive light and dark surfaces with blue controls by default and semantic colors for financial data. The interface runs inside the local Tauri desktop application. The public website is a separate static surface.
 
 ## Visual roles
 
-The tokens in `frontend/src/styles/global.css` define the shared palette:
+The tokens in `frontend/src/styles/global.css` define the shared palette. The table shows the default dark values:
 
 | Role | Token | Color |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ The tokens in `frontend/src/styles/global.css` define the shared palette:
 | Raised surface | `--surface-raised` | `#181818` |
 | Primary text | `--text` | `#f0f0f0` |
 | Secondary text | `--muted` | `#adadad` |
-| Interface accent | `--accent` | `#eeeeee` |
+| Interface accent | `--accent` | `#79acff` |
 | Income and positive changes | `--income` | `#65d6a0` |
 | Spending and negative changes | `--expense` | `#ff8290` |
 | Assets and net cash-flow amounts | `--assets` | `#86b4ff` |
@@ -22,7 +22,18 @@ JetBrains Mono is self-hosted from the bundled Latin variable font. Its SIL Open
 
 ## Brand assets
 
-The approved wallet monogram is used in the sidebar, SVG favicon, and native app icon. `frontend/src/assets/icons/gentum-app.svg` is the app mark; `gentum-brand.svg` and `gentum-mark.svg` provide the full signature and light-background mark. The native PNG in `desktop/icons/icon.png` comes from the same VectorCraft artboard. Editable sources stay local in the ignored `raw-icons/` folder.
+Use **Gentum** for the visual signature and **Gentum Finance** for the product, installer and window title. The wallet in `frontend/src/assets/icons/gentum-app.svg` is the local master, copied from the #80 website design at `17f8100`. The favicon and React Brand component reference it directly. The wordmark pairs Inter Bold with a 110-degree gradient from #79ACFF to #80ED99 on dark surfaces and #245CD1 to #067344 on light surfaces. Inter is bundled under the license in `desktop/licenses/Inter-OFL.txt`. The collapsed rail keeps the named wallet. Keep financial signs and status colors separate from the wordmark.
+
+Run these commands from the repository root after changing the master:
+
+```sh
+python -m pip install Pillow resvg-py "fonttools[woff]"
+python scripts/generate-icons.py
+```
+
+This writes transparent signatures for dark (`gentum-brand.svg`) and light (`gentum-mark.svg`) backgrounds and renders the 512 px PNG and 16-256 px ICO in `desktop/icons`. Each ICO size is rendered directly from the vector. The common Tauri configuration bundles the PNG for Linux and the Windows override selects the ICO for the executable and NSIS. No website files are required at build time or runtime.
+
+For release review, compare the installed executable and the .deb desktop entry's hicolor icon with the generated artwork before diagnosing shell caches. Check fresh installs and upgrades with a fictional ledger, including relaunch from existing shortcuts. After the desktop change lands, refresh #80's previews using the workspace Playwright scenario with `GENTUM_PREVIEWS` set to a temporary output directory.
 
 ## Analytics
 

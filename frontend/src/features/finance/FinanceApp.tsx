@@ -16,7 +16,7 @@ import binIcon from "../../assets/icons/bin.svg";
 import pencilIcon from "../../assets/icons/pencil.svg";
 import plusIcon from "../../assets/icons/plus.svg";
 import exitIcon from "../../assets/icons/exit.svg";
-import appIcon from "../../assets/icons/gentum-app.svg";
+import { Brand } from "../../app/Brand";
 import {
   useCallback,
   useEffect,
@@ -362,9 +362,7 @@ function Wallet({
           <button className="rail-toggle" aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
           </button>
-          <div className="brand">
-            <img className="brand-mark" src={appIcon} alt="" />Gentum Finance
-          </div>
+          <Brand />
         </div>
         <span className="eyebrow">{status.databaseName || "Your local wallet"}</span>
         <nav aria-label="Main navigation">

@@ -1,4 +1,11 @@
 @font-face {
+  font-family: Inter;
+  src: url("../assets/fonts/inter-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "JetBrains Mono";
   src: url("../assets/fonts/jetbrains-mono-latin-variable.woff2") format("woff2");
   font-style: normal;
@@ -14,11 +21,11 @@
   --surface-hover: light-dark(#eceef1, #242424);
   --text: light-dark(#1a1b1e, #f0f0f0);
   --muted: light-dark(#535962, #adadad);
-  --accent: light-dark(#202228, #eeeeee);
-  --accent-text: light-dark(#131518, #f0f0f0);
-  --accent-surface: light-dark(#e6e8ed, #292929);
-  --accent-border: light-dark(#787e86, #858585);
-  --accent-hover: light-dark(#d9dde3, #363636);
+  --accent: light-dark(#245cd1, #79acff);
+  --accent-text: light-dark(#194cac, #a5cdff);
+  --accent-surface: light-dark(#e5efff, #19334a);
+  --accent-border: light-dark(#5071ae, #609bc9);
+  --accent-hover: light-dark(#d1e5ff, #214561);
   --border: light-dark(#d6d9df, #373737);
   --control-border: light-dark(#787e86, #777777);
   --income: light-dark(#116443, #65d6a0);
@@ -129,9 +136,16 @@ small {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-weight: 700;
-  text-decoration: none;
-  font-size: 0.9rem;
+  font: 700 1.45rem/1.2 Inter, "Segoe UI", sans-serif;
+  letter-spacing: -.045em;
+}
+.wordmark {
+  background: linear-gradient(110deg, light-dark(#245cd1, #79acff), light-dark(#067344, #80ed99));
+  background-clip: text;
+  color: transparent;
+}
+@media (forced-colors: active) {
+  .wordmark { background: none; color: CanvasText; }
 }
 .brand-mark {
   display: block;

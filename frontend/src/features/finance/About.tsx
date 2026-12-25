@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { openLicense } from "../../desktop";
-import appIcon from "../../assets/icons/gentum-app.svg";
+import { Brand } from "../../app/Brand";
 
 const icons = {
   Appearance: "M12 3a9 9 0 1 0 0 18 2 2 0 0 0 1.6-3.2A2.4 2.4 0 0 1 15.5 14H18c5 0 4-11-6-11ZM7 11h.5M10 7.5h.5M15 8h.5M7.5 15h.5",
@@ -30,7 +30,7 @@ export function About({ database }: { database: string }) {
   const [failed, setFailed] = useState(false);
   return (
     <section className="panel about-settings">
-      <h2><img src={appIcon} alt="" />Gentum Finance</h2>
+      <h2><Brand /></h2>
       <dl>
         <div><dt>Version</dt><dd className="app-version">v{__APP_VERSION__}{import.meta.env.DEV ? " (dev)" : ""}</dd></div>
         <div><dt>Local database</dt><dd className="active-database">{database}</dd></div>
