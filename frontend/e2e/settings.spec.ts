@@ -58,6 +58,8 @@ for (const width of [1280, 390]) {
             cashFlowPage:{start:"2026-10-01",end:"2026-10-31",today:"2026-10-21",buckets:[],flows:[],totals:[],incoming:[],outgoing:[],entries:[]},flowHistory: { buckets: [{ start: "2026-10-01", end: "2026-10-31", label: "October 2026" }], flows: [], hasEarlier: false },
             categorySpending: { breakdown: [] },
             financeSummary: {
+              breakdown: [],
+              occurrences: [],
               accounts,
               categories,
               entries: [],
@@ -70,7 +72,8 @@ for (const width of [1280, 390]) {
       });
     });
     await page.goto("/");
-    await page.getByRole("button", { name: "Open Settings" }).click();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("button", { name: "Accounts", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "Your accounts" }),
     ).toBeVisible();

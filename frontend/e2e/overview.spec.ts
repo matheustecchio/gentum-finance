@@ -106,9 +106,9 @@ for (const width of [1280, 390, 320]) {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Analytics", exact: true })).toHaveCount(1);
     await expect(page.getByRole("button", { name: "Overview", exact: true })).toHaveCount(0);
-    await expect(page.locator(".spent-summary > strong")).toHaveCSS("color", "rgb(255, 130, 144)");
-    await expect(page.locator(".income-summary > strong")).toHaveCSS("color", "rgb(101, 214, 160)");
-    await expect(page.locator(".cash-summary > strong")).toHaveCSS("color", "rgb(134, 180, 255)");
+    await expect(page.locator(".spent-summary > strong")).toHaveCSS("color", "rgb(240, 240, 240)");
+    await expect(page.locator(".income-summary > strong")).toHaveCSS("color", "rgb(240, 240, 240)");
+    await expect(page.locator(".cash-summary > strong")).toHaveCSS("color", "rgb(240, 240, 240)");
     await expect(page.locator(".summary-flow-bars i").first()).toHaveCSS("background-color", "rgb(101, 214, 160)");
     await expect(page.locator(".summary-flow-bars i").last()).toHaveCSS("background-color", "rgb(255, 130, 144)");
     await expect(page.locator("main")).toHaveCSS("max-width", "none");
