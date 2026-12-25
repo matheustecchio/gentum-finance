@@ -63,7 +63,8 @@ label, .bar, nav, .brand, .actions, .button, .source, .eyebrow, figcaption, figc
 }
 header, .band { border-bottom: 1px solid var(--line) }
 .bar { min-height: 74px; justify-content: space-between; font-size: 14px; font-weight: 520 }
-.brand { color: var(--ink); font-size: 19px; font-weight: 670; letter-spacing: -.045em }
+.brand img { box-shadow: 0 3px 14px #624cff30; border-radius: 24% }
+.brand { color: var(--ink); font-size: 20px; font-weight: 700; letter-spacing: -.045em }
 nav, footer { gap: 32px }
 nav a, footer a, .source { color: var(--muted) }
 nav a:hover, footer a:hover, .source:hover, .brand:hover, .button:hover { color: var(--ink); text-decoration: none }
@@ -96,7 +97,7 @@ main::before {
 .hero { text-align: center; padding: 74px 0 56px }
 h1, h2, h3, figure, p { margin: 0 }
 h1 { font-size: clamp(44px, 5.45vw, 82px); line-height: 1.09; font-weight: 650; letter-spacing: -.065em }
-h1 span {
+h1 span, .accent {
   color: transparent;
   background: linear-gradient(110deg, var(--blue), var(--violet));
   background-clip: text;
@@ -216,6 +217,6 @@ footer .brand { margin-right: auto }
   .build-heading { font-size: 14px }
 }
 @media (forced-colors: active) {
-  h1 span { color: CanvasText }
+  h1 span, .accent { color: CanvasText }
   .tabs label:has(:checked) { border-bottom: 3px solid Highlight }
 }

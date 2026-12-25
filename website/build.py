@@ -19,7 +19,7 @@ class Page(HTMLParser):
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if tag == 'img':
-            assert attrs.get('alt') or attrs.get('src') == 'assets/gentum.png', 'Missing screenshot description'
+            assert attrs.get('alt') or attrs.get('src') == 'assets/gentum.svg', 'Missing screenshot description'
         if tag == 'input' and attrs.get('name') == 'view':
             assert attrs.get('type') == 'radio' and attrs['value'] == attrs['aria-controls']
             self.views.append(attrs['value'])
