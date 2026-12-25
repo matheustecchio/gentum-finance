@@ -14,13 +14,13 @@ python3 -m http.server 4174 --bind 127.0.0.1 --directory dist
 
 Open `http://127.0.0.1:4174`. The build checks local asset paths, anchor targets, the external link allowlist, and responsive/reduced-motion CSS rules, then creates `website/dist/`. It does not verify remote URL availability or replace visual and accessibility review.
 
-All runtime assets are local, including JetBrains Mono and its SIL Open Font License in `assets/fonts/OFL.txt`. The page has no JavaScript, analytics, external font requests, or financial application connection. The illustrated ledger uses fictional example values and is labeled as an illustration, not a screenshot.
+All runtime assets are local, including Inter and JetBrains Mono with their SIL Open Font Licenses in `assets/fonts/`. The page has no JavaScript, analytics, external font requests, or financial application connection. The Analytics, Transactions and Budgets screenshots show the application in test mode with fictional data. Keep all three at the same aspect ratio (16:10) and review the CSS crops in the Features section after replacing them.
 
 ## Hosting boundary
 
 Only the contents of `dist/` belong on a static host. Do not deploy the repository, application frontend, backend, desktop package sources, databases, or local configuration with this site. Assets use relative paths so the site also works below a host subdirectory. There are no server routes or environment variables.
 
-Run **Publish website** manually on main to deploy the checked static build to [GitHub Pages](https://matheustecchio.github.io/gentum-finance/). CI and Release do not deploy the site. Update the version, filenames and signing notice in index.html after verifying new release assets. The Analytics screenshot uses the test interface with fictional data.
+Run **Publish website** manually on main to deploy the checked static build to [GitHub Pages](https://matheustecchio.github.io/gentum-finance/). CI and Release do not deploy the site. Update the version, filenames and signing notice in index.html after verifying new release assets.
 
 ## Content
 
