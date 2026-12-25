@@ -18,7 +18,7 @@ for (const viewport of [
       }));
       await page.route("**/graphql", (route) => route.fulfill({
         json: { data: { financeSummary: {
-          accounts: [], categories: [], entries: [], budgets: [], recurring: [], totals: [],
+          accounts: [], categories: [], entries: [], budgets: [], recurring: [], occurrences: [], breakdown: [], totals: [],
         } } },
       }));
       await page.goto("/");
@@ -32,8 +32,8 @@ for (const viewport of [
       ]);
       await expect(add.locator(".asset-icon")).toBeVisible();
       await expect(add.locator(".asset-icon")).not.toHaveCSS("mask-image", "none");
-      await expect(add).toHaveCSS("background-color", "rgb(41, 41, 41)");
-      await sidebar.getByRole("link").focus();
+      await expect(add).toHaveCSS("background-color", "rgb(229, 229, 229)");
+      await sidebar.getByRole("button", { name: "Collapse navigation" }).focus();
       for (const button of await nav.getByRole("button").all()) {
         await page.keyboard.press("Tab");
         await expect(button).toBeFocused();
@@ -83,29 +83,34 @@ for (const viewport of [
       await settings.click();
       const popup = page.getByRole("dialog", { name: "Settings" });
       if (!pinEnabled) {
+        for (const theme of ["Midnight", "Carbon"]) {
+          await popup.getByRole("button", { name: theme, exact: true }).click();
+          await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        }
+        await popup.getByRole("button", { name: "Light", exact: true }).click();
         await popup.getByRole("button", { name: "White" }).click();
         await popup.getByLabel("Font").selectOption("System Sans");
         await popup.getByRole("button", { name: "Blue" }).click();
-        await popup.getByRole("button", { name: "Lagoon" }).click();
+        await popup.getByRole("button", { name: "Rounded" }).click();
         await expect(popup.getByRole("button", { name: "Blue" })).toHaveCSS("color", "rgb(24, 87, 182)");
         await expect(page.locator("html")).toHaveCSS("background-color", "rgb(255, 255, 255)");
         await page.reload();
         await settings.click();
         await expect(popup.getByLabel("Font")).toHaveValue("System Sans");
         await expect(popup.getByRole("button", { name: "Blue" })).toHaveAttribute("aria-pressed", "true");
-        await expect(popup.getByRole("button", { name: "Lagoon" })).toHaveAttribute("aria-pressed", "true");
+        await expect(popup.getByRole("button", { name: "Rounded" })).toHaveAttribute("aria-pressed", "true");
         await popup.getByRole("button", { name: "System", exact: true }).click();
         await page.emulateMedia({ colorScheme: "dark" });
         await expect(page.locator("html")).toHaveCSS("background-color", "rgb(10, 10, 10)");
         await page.emulateMedia({ colorScheme: "light" });
         await expect(page.locator("html")).toHaveCSS("background-color", "rgb(255, 255, 255)");
         await popup.getByRole("button", { name: "Reset defaults" }).click();
-        await expect(popup.getByLabel("Font")).toHaveValue("JetBrains Mono");
+        await expect(popup.getByLabel("Font")).toHaveValue("Segoe UI");
         await expect(popup.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "true");
       }
       await popup.getByRole("button", { name: "About" }).click();
       await expect(popup.locator(".active-database")).toHaveText("My database");
-      await expect(popup.locator(".app-version")).toHaveText(`v${version}`);
+      await expect(popup.locator(".app-version")).toHaveText(`v${version} (dev)`);
       await page.keyboard.press("Escape");
       await expect(popup).toHaveCount(0);
       await expect(settings).toBeFocused();
@@ -113,3 +118,47 @@ for (const viewport of [
     });
   }
 }
+
+test("migrates appearance, keeps both schemes and separates shape from accent", async ({ page }) => {
+  await page.route("**/auth/status", r => r.fulfill({ json: { unlocked: true, setupRequired: false, pinEnabled: false } }));
+  await page.route("**/graphql", r => r.fulfill({ json: { data: { financeSummary: {
+    accounts: [], categories: [], budgets: [], recurring: [], occurrences: [], breakdown: [], totals: [],
+  } } } }));
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("gentum:appearance"))
+      localStorage.setItem("gentum:appearance", JSON.stringify({theme:"Black", style:"Iris", accent:"Auto"}));
+  });
+  await page.goto("/");
+  const button = (name:string) => page.getByRole("button", {name, exact:true});
+  const html = page.locator("html");
+  await button("Settings").click();
+  await expect(button("Carbon Darker")).toHaveAttribute("aria-pressed","true");
+  await expect(button("Bended")).toHaveAttribute("aria-pressed","true");
+  const accent = () => html.evaluate(el => getComputedStyle(el).getPropertyValue("--accent"));
+  for (const [mode, names] of [
+    ["Dark", ["Carbon","Carbon Darker","Midnight","Dracula","Nord","Mocha"]],
+    ["Light", ["White","Linen","Rose Pine Dawn","Solarized Light","Frost","Latte"]],
+  ] as const) {
+    await button(mode).click();
+    await expect(page.locator(".theme-options button")).toHaveCount(6);
+    for (const name of names) {
+      await button(name).click();
+      await expect(html).toHaveAttribute("data-theme",name);
+      await expect(html).toHaveCSS("color-scheme",mode.toLowerCase());
+    }
+    const before = await accent();
+    for (const shape of ["Classic","Rounded","Bended","Sharped"]) {
+      await button(shape).click();
+      expect(await accent()).toBe(before);
+    }
+    if (process.env.GENTUM_PREVIEWS)
+      await page.locator(".appearance > section").screenshot({path: process.env.GENTUM_PREVIEWS + "/themes-" + mode + ".png"});
+  }
+  await button("System").click();
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await page.emulateMedia({colorScheme:"dark"});
+  await expect(html).toHaveAttribute("data-theme","Mocha");
+  await page.emulateMedia({colorScheme:"light"});
+  await expect(html).toHaveAttribute("data-theme","Latte");
+});

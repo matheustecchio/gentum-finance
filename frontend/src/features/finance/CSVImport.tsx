@@ -103,7 +103,7 @@ export function useCSVImport(onComplete: (message: string) => Promise<void>) {
     <h2 id="csv-import-title">{unknown ? "Import status unavailable" : job.status === "committed" ? "Import complete" : terminal ? "Import rolled back" : "Importing transactions"}</h2>
     {unknown ? <p>{storageUnavailable ? "Local recovery information is unavailable. Restore local storage access, then check again before importing." : "We could not confirm the result. Your import may have completed. Check its status before importing again."}</p> : terminal ? <p role={job.status === "committed" ? "status" : "alert"}>{job.message}</p> : <>
       <p role="status">{cancelling ? "Cancelling and rolling back…" : job.total ? `${job.processed.toLocaleString()} of ${job.total.toLocaleString()} records processed` : "Checking your previous import…"}</p>
-      <progress aria-label="Import progress" max={job.total || 1} value={job.processed} />
+      <progress aria-label="Import progress" max={job.total || 1} value={job.total ? job.processed : undefined} />
       {!!job.total && <p>{Math.max(0, job.total - job.processed).toLocaleString()} records remaining</p>}
       <p>{job.processed === job.total && job.total ? "Checking totals and saving the complete import…" : "Transactions are saved only when the entire import succeeds."}</p>
     </>}

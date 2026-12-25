@@ -299,10 +299,10 @@ export function CategoryChart({
 
 export function OverviewCharts({
   snapshot,
-  month, onManage,
+  month, onManage, onInspect,
 }: {
   snapshot: Snapshot;
-  month: string; onManage?: () => void;
+  month: string; onInspect?: (start: string, end: string, categoryId: string) => void; onManage?: () => void;
 }) {
   const [wealthOpen, setWealthOpen] = useState(false);
   const currentMonth = useCurrentMonth();
@@ -343,7 +343,8 @@ export function OverviewCharts({
           <button onClick={() => setRetry((r) => r + 1)}>Retry Overview</button>
         </p>
       )}
-      {wealthOpen ? <div className="analytics-wealth-detail"><button className="analytics-return" onClick={()=>setWealthOpen(false)}>← Back to Analytics</button>{data && <WealthCard data={data} calendar />}</div> : <Analytics snapshot={snapshot} month={flowMonth} overview={data} onManage={onManage} onWealth={()=>setWealthOpen(true)} />}
+      {wealthOpen && <div className="analytics-wealth-detail"><button className="analytics-return" onClick={()=>setWealthOpen(false)}>← Back to Analytics</button>{data && <WealthCard data={data} calendar />}</div>}
+      <div hidden={wealthOpen}><Analytics onInspect={onInspect} snapshot={snapshot} month={flowMonth} overview={data} onManage={onManage} onWealth={()=>setWealthOpen(true)} /></div>
     </>
   );
 }
