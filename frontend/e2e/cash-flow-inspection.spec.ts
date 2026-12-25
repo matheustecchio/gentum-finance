@@ -67,6 +67,8 @@ for (const width of [1280, 390]) {
               rateError: "",
             },
             financeSummary: {
+              breakdown: [],
+              occurrences: [],
               accounts: [{ currency: "EUR" }],
               categories: [],
               entries: [],

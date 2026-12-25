@@ -115,7 +115,7 @@ for (const viewport of [
       await popup.getByRole("button", { name: "About" }).click();
       await expect(popup.getByRole("heading", { name: "Gentum", exact: true })).toBeVisible();
       await expect(popup.locator(".active-database")).toHaveText("My database");
-      await expect(popup.locator(".app-version")).toHaveText(`v${version} (dev)`);
+      await expect(popup.locator(".app-version")).toHaveText(`v${version}`);
       await page.keyboard.press("Escape");
       await expect(popup).toHaveCount(0);
       await expect(settings).toBeFocused();

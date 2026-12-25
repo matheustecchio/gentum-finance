@@ -79,6 +79,8 @@ async function setup(
           },
           categorySpending: { breakdown: [] },
           financeSummary: {
+            breakdown: [],
+            occurrences: [],
             accounts: [{ id: "a", currency: "EUR" }],
             categories: [{ id: "food", name: "Food", kind: "EXPENSE" }],
             entries: [],
@@ -282,7 +284,7 @@ for (const width of [1280, 390])
     await page.setViewportSize({ width, height: 900 });
     await setup(page, "-7410", false, true);
     await expect(
-      page.getByText(
+      page.getByLabel("Total Wealth", { exact: true }).getByText(
         "Current total estimated · ECB rates 2026-10-20 · Cached rates (refresh unavailable)",
       ),
     ).toBeVisible();
