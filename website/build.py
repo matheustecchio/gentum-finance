@@ -14,9 +14,15 @@ class Page(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.ids = set()
         self.links = []
+        self.views = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == 'img':
+            assert attrs.get('alt') or attrs.get('src') == 'assets/gentum.png', 'Missing screenshot description'
+        if tag == 'input' and attrs.get('name') == 'view':
+            assert attrs.get('type') == 'radio' and attrs['value'] == attrs['aria-controls']
+            self.views.append(attrs['value'])
         if 'id' in attrs:
             assert attrs['id'] not in self.ids, 'Duplicate HTML id'
             self.ids.add(attrs['id'])
@@ -26,7 +32,11 @@ class Page(HTMLParser):
         assert tag != 'script', 'The public site should not load scripts'
 
 page = Page()
-page.feed((ROOT / 'index.html').read_text())
+page.feed((ROOT / 'index.html').read_text(encoding="utf-8"))
+assert {'features', 'security', 'download', 'build-from-source', 'privacy'} <= page.ids, 'Missing deep link'
+assert page.views == ['analytics', 'transactions', 'budgets'], 'Missing preview control'
+for view in page.views:
+    assert view in page.ids, f'Missing preview: {view}'
 for link in page.links:
     parsed = urlsplit(link)
     if parsed.scheme:
@@ -36,10 +46,10 @@ for link in page.links:
         assert (ROOT / parsed.path).is_file(), f'Missing local asset: {link}'
     if not parsed.path and parsed.fragment:
         assert parsed.fragment in page.ids, f'Missing anchor: {link}'
-css = (ROOT / 'assets/styles.css').read_text()
+css = (ROOT / 'assets/styles.css').read_text(encoding="utf-8")
 for asset in re.findall(r'url\([\"\']?([^\)\"\']+)', css):
     assert (ROOT / 'assets' / asset).is_file(), f'Missing CSS asset: {asset}'
-assert '@media(max-width:760px)' in css, 'Missing mobile layout'
+assert re.search(r'@media\s*\(max-width:\s*760px\)', css), 'Missing mobile layout'
 assert 'prefers-reduced-motion' in css, 'Missing reduced motion support'
 if OUTPUT.exists():
     shutil.rmtree(OUTPUT)
