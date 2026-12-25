@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
 import { constants } from 'node:fs';
-import { access, mkdtemp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,7 +69,10 @@ async function fillLabel(label,value) {
 async function open() {
   const result = await api('POST','/session',{capabilities:{alwaysMatch:{'tauri:options':{application:resolve(temporary,'package/usr/bin/gentum-finance')}}}});
   session=result.sessionId;
-  await waitFor(() => textPresent('Gentum Finance'),'React desktop startup');
+  await waitFor(() => execute(`
+    const icon = document.querySelector('.brand-mark');
+    return icon?.alt === 'Gentum' && icon.naturalWidth > 0;
+  `),'React desktop wallet icon');
 }
 async function close() {
   if (session) {await api('DELETE',`/session/${session}`);session=undefined;await pause(1000);}
@@ -77,6 +80,16 @@ async function close() {
 try {
   const packageDir=resolve(temporary,'package');await mkdir(packageDir);
   execFileSync('dpkg-deb',['-x',deb,packageDir]);
+  const applications = resolve(packageDir, 'usr/share/applications');
+  const entries = (await readdir(applications)).filter(name => name.endsWith('.desktop'));
+  assert.equal(entries.length, 1, 'Expected one packaged desktop entry');
+  const launcher = await readFile(resolve(applications, entries[0]), 'utf8');
+  assert.match(launcher, /^Exec=(?:\/usr\/bin\/)?gentum-finance(?:\s|$)/m);
+  const icon = launcher.match(/^Icon=([\w.-]+)$/m)?.[1];
+  assert.ok(icon, 'Expected a named launcher icon');
+  const bundled = await readFile(resolve(packageDir, 'usr/share/icons/hicolor/512x512/apps', icon + '.png'));
+  assert.ok(bundled.equals(await readFile(resolve(root, 'desktop/icons/icon.png'))),
+    'The .deb launcher must use the current wallet PNG');
   const dataDir=resolve(temporary,'data'); const runtimeDir=resolve(temporary,'runtime');
   await mkdir(dataDir,{mode:0o700}); await mkdir(runtimeDir,{mode:0o700});
   const environment={...process.env,DISPLAY:display,XDG_DATA_HOME:dataDir,XDG_RUNTIME_DIR:runtimeDir};

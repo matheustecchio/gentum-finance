@@ -7,7 +7,7 @@
   gap: 10px;
 }
 .rail-brand { flex-direction: row-reverse; justify-content: space-between; }
-.rail-brand .brand { gap: 7px; font-size: .83rem; }
+.rail-brand .brand { gap: 7px; font-size: 1.25rem; }
 .rail-brand .brand-mark { width: 26px; height: 26px; flex-basis: 26px; }
 .sidebar .rail-toggle {
   background: transparent;
@@ -18,12 +18,12 @@
 .sidebar .rail-toggle:hover { background: var(--surface-hover); color: var(--text); }
 .sidebar .eyebrow { overflow-wrap: anywhere; margin: 4px 10px -14px; letter-spacing: 0; font-size: 12px; font-weight: 500; }
 .sidebar .navigation-links button { border-radius: 6px; padding: 7px 10px; font-weight: 500; font-size: 14px; }
-.sidebar .navigation-links .active { background: var(--rail-active, var(--accent-surface)); border-color: transparent; color: var(--accent-text); }
+.sidebar .navigation-links .active { background: var(--accent-surface); border-color: transparent; color: var(--accent-text); }
 .sidebar .button-icon, .sidebar .settings-gear::before { margin: 0; }
 .sidebar svg { flex-shrink: 0; }
 .app-shell :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 aside.sidebar nav button.add-transaction {
-  background: var(--primary-fill, var(--text));
+  background: var(--accent);
   color: var(--canvas);
   justify-content: center;
   font-weight: 600;
@@ -133,7 +133,8 @@ aside.sidebar nav button.add-transaction:hover { filter: brightness(.9); }
   .app-shell.collapsed { grid-template-columns: 68px minmax(0,1fr); }
   .collapsed .sidebar { padding-inline: 10px; }
   .collapsed .rail-brand, .collapsed .sidebar button { justify-content: center; }
-  .collapsed .sidebar :is(.brand, .eyebrow, button span:last-child) { display: none; }
+  .collapsed .rail-brand { flex-direction: column-reverse; }
+  .collapsed .sidebar :is(.wordmark, .eyebrow, button span:last-child) { display: none; }
 }
 @media (max-width:850px) {
   .app-shell { grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr; }

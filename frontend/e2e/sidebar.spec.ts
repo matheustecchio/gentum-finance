@@ -25,6 +25,9 @@ for (const viewport of [
       const sidebar = page.locator(".sidebar");
       const nav = page.getByRole("navigation", { name: "Main navigation" });
       const add = page.getByRole("button", { name: "Add transaction", exact: true });
+      const wallet = sidebar.getByRole("img", { name: "Gentum", exact: true });
+      await expect(wallet).toBeVisible();
+      await expect(sidebar.locator(".wordmark")).toHaveText("Gentum");
       await expect(add).toHaveCount(1);
       await expect(nav.getByRole("button")).toHaveText([
         "Analytics", "Transactions", "Transfers",
@@ -32,7 +35,7 @@ for (const viewport of [
       ]);
       await expect(add.locator(".asset-icon")).toBeVisible();
       await expect(add.locator(".asset-icon")).not.toHaveCSS("mask-image", "none");
-      await expect(add).toHaveCSS("background-color", "rgb(229, 229, 229)");
+      await expect(add).toHaveCSS("background-color", "rgb(121, 172, 255)");
       await sidebar.getByRole("button", { name: "Collapse navigation" }).focus();
       for (const button of await nav.getByRole("button").all()) {
         await page.keyboard.press("Tab");
@@ -89,6 +92,7 @@ for (const viewport of [
         }
         await popup.getByRole("button", { name: "Light", exact: true }).click();
         await popup.getByRole("button", { name: "White" }).click();
+        await expect(add).toHaveCSS("background-color", "rgb(36, 92, 209)");
         await popup.getByLabel("Font").selectOption("System Sans");
         await popup.getByRole("button", { name: "Blue" }).click();
         await popup.getByRole("button", { name: "Rounded" }).click();
@@ -109,11 +113,17 @@ for (const viewport of [
         await expect(popup.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "true");
       }
       await popup.getByRole("button", { name: "About" }).click();
+      await expect(popup.getByRole("heading", { name: "Gentum", exact: true })).toBeVisible();
       await expect(popup.locator(".active-database")).toHaveText("My database");
       await expect(popup.locator(".app-version")).toHaveText(`v${version} (dev)`);
       await page.keyboard.press("Escape");
       await expect(popup).toHaveCount(0);
       await expect(settings).toBeFocused();
+      if (viewport.width > 850) {
+        await sidebar.getByRole("button", { name: "Collapse navigation" }).click();
+        await expect(wallet).toBeVisible();
+        await expect(sidebar.locator(".wordmark")).toBeHidden();
+      }
       await expect(add).toHaveAttribute("aria-haspopup", "dialog");
     });
   }
