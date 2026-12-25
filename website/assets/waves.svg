@@ -3,8 +3,8 @@
     <linearGradient id="ink">
       <stop stop-color="#478cff"/>
       <stop offset=".4" stop-color="#567aff" stop-opacity="0"/>
-      <stop offset=".6" stop-color="#806aff" stop-opacity="0"/>
-      <stop offset="1" stop-color="#9861ff"/>
+      <stop offset=".6" stop-color="#52cfc2" stop-opacity="0"/>
+      <stop offset="1" stop-color="#80ed99"/>
     </linearGradient>
   </defs>
   <g fill="none" stroke="url(#ink)" stroke-width=".85" stroke-opacity=".57">

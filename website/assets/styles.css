@@ -16,9 +16,9 @@
   --ink: #f7f8ff;
   --muted: #a9adbe;
   --line: #292b38;
-  --accent: #a6b6ff;
+  --accent: #8aded3;
   --blue: #79acff;
-  --violet: #ab8aff;
+  --green: #80ed99;
   --wash: .88;
 }
 :root:has(.theme input:checked) {
@@ -28,9 +28,9 @@
   --ink: #131629;
   --muted: #50556a;
   --line: #cdd1e0;
-  --accent: #414bcc;
+  --accent: #076359;
   --blue: #245cd1;
-  --violet: #7136c9;
+  --green: #067344;
   --wash: .55;
 }
 * { box-sizing: border-box }
@@ -63,7 +63,7 @@ label, .bar, nav, .brand, .actions, .button, .source, .eyebrow, figcaption, figc
 }
 header, .band { border-bottom: 1px solid var(--line) }
 .bar { min-height: 74px; justify-content: space-between; font-size: 14px; font-weight: 520 }
-.brand img { box-shadow: 0 3px 14px #624cff30; border-radius: 24% }
+.brand img { box-shadow: 0 3px 14px #51e7b32b; border-radius: 24% }
 .brand { color: var(--ink); font-size: 20px; font-weight: 700; letter-spacing: -.045em }
 nav, footer { gap: 32px }
 nav a, footer a, .source { color: var(--muted) }
@@ -79,8 +79,8 @@ nav a:hover, footer a:hover, .source:hover, .brand:hover, .button:hover { color:
   font-weight: 600; color: white;
   padding: 0 22px; min-height: 48px;
   border-radius: 10px;
-  background: linear-gradient(110deg,#3668df,#674adb);
-  box-shadow: inset 0 1px 1px #ffffff50, 0 4px 20px #344cf32b;
+  background: linear-gradient(110deg,#3668df,#08754f);
+  box-shadow: inset 0 1px 1px #ffffff50, 0 4px 20px #178b932b;
 }
 .bar .button { min-height: 39px; padding-inline: 16px; border-radius: 8px }
 .button:hover { color: white; filter: brightness(1.09) }
@@ -92,14 +92,14 @@ main::before {
   inset: 0 0 auto; height: 630px; opacity: var(--wash);
   background: url(waves.svg) center 48px / 100% 510px no-repeat,
     radial-gradient(ellipse at 12% 54%, #284fd639, transparent 38%),
-    radial-gradient(ellipse at 88% 55%, #693ed53d, transparent 40%);
+    radial-gradient(ellipse at 88% 55%, #21a76e35, transparent 40%);
 }
 .hero { text-align: center; padding: 74px 0 56px }
 h1, h2, h3, figure, p { margin: 0 }
 h1 { font-size: clamp(44px, 5.45vw, 82px); line-height: 1.09; font-weight: 650; letter-spacing: -.065em }
 h1 span, .accent {
   color: transparent;
-  background: linear-gradient(110deg, var(--blue), var(--violet));
+  background: linear-gradient(110deg, var(--blue), var(--green));
   background-clip: text;
 }
 p, small, figcaption { color: var(--muted) }
@@ -114,17 +114,17 @@ p, small, figcaption { color: var(--muted) }
 .tabs label { position: relative; font-size: 14px; font-weight: 550; border-radius: 9px; padding: 9px 19px }
 .tabs label:hover { color: var(--ink) }
 .tabs label:has(:checked) {
-  background: #7084ff24; color: var(--accent);
-  box-shadow: inset 0 0 0 1px #8694ff75;
+  background: #46ccad24; color: var(--accent);
+  box-shadow: inset 0 0 0 1px #49b89a75;
 }
 figure { display: none }
 .preview:has([value="analytics"]:checked) #analytics,
 .preview:has([value="transactions"]:checked) #transactions,
 .preview:has([value="budgets"]:checked) #budgets { display: block }
 .frame {
-  background: #8188cc1a; padding: clamp(4px,.75vw,10px);
-  border: 1px solid #929cdb55; border-radius: 21px;
-  box-shadow: 0 -12px 70px #5564eb21;
+  background: #71b9c51a; padding: clamp(4px,.75vw,10px);
+  border: 1px solid #86c8c955; border-radius: 21px;
+  box-shadow: 0 -12px 70px #38b6ad21;
 }
 .frame img { display: block; width: 100%; height: auto; border-radius: 12px; background: #0a0a0a }
 figcaption { justify-content: space-between; padding: 14px 4px; font-size: 14px }
@@ -210,7 +210,6 @@ footer .brand { margin-right: auto }
   figcaption { min-height: 76px }
 }
 @media (max-width: 380px) {
-  .bar .brand { max-width: 100px; line-height: 1.05 }
   .hero .actions { flex-direction: column }
   .hero .button { width: 200px }
   .tabs label { flex-direction: column }
