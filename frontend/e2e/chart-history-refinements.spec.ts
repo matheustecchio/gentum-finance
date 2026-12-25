@@ -21,7 +21,7 @@ for (const width of [390, 1280, 2560, 3840]) {
         summaryRefreshPending = false;
       }
       return route.fulfill({ json: { data: {
-        financeSummary: { accounts: [{ id: "wallet", name: "Wallet", currency: "EUR" }], categories, entries: [], budgets: [], recurring: [], totals: [] },
+        financeSummary: { accounts: [{ id: "wallet", name: "Wallet", currency: "EUR" }], categories, entries: [], budgets: [], recurring: [], occurrences: [], breakdown: [], totals: [] },
         overview: { currency: "EUR", today: "2026-10-24", wealth: buckets.map((b, i) => ({ date: b.start, amount: String((i + 1) * 10000) })), flows: [], converted: false, rateDate: "", rateError: "" },
         cashFlowPage: {
           start: "2026-10-01", end: "2026-10-31", today: "2026-10-24", grouping: "day", previous: "", next: "", selectedStart: "2026-10-01", selectedEnd: "2026-10-31",

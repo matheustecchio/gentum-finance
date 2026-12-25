@@ -641,7 +641,7 @@ for (const pinEnabled of [false, true]) {
     expect(screen.queryByText("Local database")).toBeNull();
     await userEvent.click(settings);
     await userEvent.click(screen.getByRole("button", { name: "About" }));
-    expect(screen.getByText("My database")).toBeVisible();
+    expect(within(screen.getByRole("dialog", { name: "Settings" })).getByText("My database")).toBeVisible();
     expect(screen.getByText("Matheus Tecchio")).toBeVisible();
     expect(screen.queryByText("AI assistance")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "MIT License on GitHub" })).toHaveAttribute(

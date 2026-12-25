@@ -216,6 +216,7 @@ function Wallet({
     if (deleting) deleteDialog.current?.showModal();
     else deleteTrigger.current?.focus();
   }, [deleting]);
+  const [collapsed, setCollapsed] = useState(false);
   const [tab, setTab] = useState("Analytics");
   const [month] = useState(dublinMonth);
   const [data, setData] = useState<Snapshot>(empty);
@@ -274,7 +275,7 @@ function Wallet({
         { month },
       );
       const summary = summarySnapshot(result.financeSummary);
-      setData(current => JSON.stringify(current) === JSON.stringify(summary) ? current : summary);
+      setData(summary);
       setLoaded(true);
       setError("");
     } catch (e) {
@@ -354,18 +355,23 @@ function Wallet({
     { name: "description", label: "Description", optional: true },
   ];
   return (
-    <div className="app-shell">
+    <div className={collapsed ? "app-shell collapsed" : "app-shell"}>
       {importer.popup}
       <aside className="sidebar">
-        <a href="/" className="brand">
-          <img className="brand-mark" src={appIcon} alt="" />Gentum Finance
-        </a>
-        <p className="eyebrow">YOUR LOCAL WALLET</p>
+        <div className="rail-brand">
+          <button className="rail-toggle" aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
+          </button>
+          <div className="brand">
+            <img className="brand-mark" src={appIcon} alt="" />Gentum Finance
+          </div>
+        </div>
+        <span className="eyebrow">{status.databaseName || "Your local wallet"}</span>
         <nav aria-label="Main navigation">
           <div className="navigation-links">
             {tabs.map((t) => (
               <button
-                key={t}
+                key={t} title={t} aria-label={t}
                 className={tab === t ? "active" : ""}
                 aria-current={tab === t ? "page" : undefined}
                 onClick={() => {
@@ -373,24 +379,24 @@ function Wallet({
                   setNotice("");
                 }}
               >
-                {t}
+                <NavigationIcon name={t} /><span>{t}</span>
               </button>
             ))}
           </div>
           <button
-            className="add-transaction"
+            className="add-transaction" aria-label="Add transaction" title="Add transaction"
             aria-haspopup="dialog"
             onClick={event => openTransaction(event.currentTarget)}
           >
-            <SvgIcon className="button-icon" src={plusIcon} />Add transaction
+            <SvgIcon className="button-icon" src={plusIcon} /><span>Add transaction</span>
           </button>
           <div className="profile">
-            <button aria-haspopup="dialog" onClick={() => openSettings("Appearance")}>
-              <span aria-hidden="true" className="settings-gear" />Settings
+            <button aria-label="Settings" title="Settings" aria-haspopup="dialog" onClick={() => openSettings("Appearance")}>
+              <span aria-hidden="true" className="settings-gear" /><span>Settings</span>
             </button>
             {status.pinEnabled && (
               <button
-                className="text-button"
+                className="text-button" aria-label="Lock now" title="Lock now"
                 onClick={async () => {
                   try {
                     await lock();
@@ -401,7 +407,7 @@ function Wallet({
                   }
                 }}
               >
-                <SvgIcon className="button-icon" src={exitIcon} />Lock now
+                <SvgIcon className="button-icon" src={exitIcon} /><span>Lock now</span>
               </button>
             )}
           </div>
@@ -410,10 +416,17 @@ function Wallet({
       <main className={tab === "Analytics" ? "analytics-main" : undefined}>
         <header className="page-header">
           <div>
-            {tab !== "Analytics" && <span className="eyebrow">MAKE ROOM FOR WHAT MATTERS</span>}
+            <NavigationIcon name={tab} />
             <h1>{tab}</h1>
+
           </div>
 
+          <button className="theme-trigger" aria-haspopup="dialog" aria-label="Change theme"
+            title="Change theme" onClick={() => openSettings("Appearance")}>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+              <circle cx="12" cy="12" r="9" /><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z" />
+            </svg>
+          </button>
         </header>
         {!settings && updates.banner}
         {!settings && notice && (
@@ -423,7 +436,7 @@ function Wallet({
         )}
         {!settings && error && (
           <p role="alert" className="error">
-            {error}
+            {error} <button onClick={() => void load()}>Retry</button>
           </p>
         )}
         {automationError && <p role="alert" className="error">Recurring update failed: {automationError} <button onClick={() => void processSchedules()}>Retry recurring update</button></p>}
@@ -457,12 +470,16 @@ function Wallet({
               </div>
             </section>
           )}
-        {tab === "Analytics" && (
-          <>
+        <div hidden={tab !== "Analytics"}>
             {loaded && !error && (
-              <OverviewCharts snapshot={data} month={month} onManage={() => openSettings("Accounts")} />
+              <OverviewCharts onInspect={(start, end, categoryId) => {
+                setFilters({ ...clearFilters, start, end, categoryId });
+                setTab("Transactions");
+                setNotice("");
+                window.scrollTo(0, 0);
+              }} snapshot={data} month={month} onManage={() => openSettings("Accounts")} />
             )}
-            {!data.accounts.length && (
+            {loaded && !data.accounts.length && (
               <section className="panel empty">
                 <h2>A fresh start</h2>
                 <p>
@@ -474,8 +491,7 @@ function Wallet({
                 </button>
               </section>
             )}
-          </>
-        )}
+        </div>
         {settings && (
           <dialog className="settings-dialog" ref={settingsDialog} aria-labelledby="settings-title"
             onCancel={event => { if (event.target === event.currentTarget) closeSettings(); }}
@@ -677,7 +693,7 @@ function Wallet({
             accounts={data.accounts}
             filters={filters}
             onFilters={setFilters}
-            onSaved={load}
+            onSaved={async () => { setNotice("Transaction updated"); await load(); }}
             revision={historyRevision}
             onAdd={openTransaction}
           />
@@ -1015,4 +1031,17 @@ function CreationDialog({
       )}
     </dialog>
   );
+}
+
+
+const paths: Record<string, string> = {
+  Analytics: "M4 20V10h4v10zM10 20V4h4v16zM16 20V8h4v12z",
+  Transactions: "M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6",
+  Transfers: "M3 8h17l-4-4M21 16H4l4 4",
+  Budgets: "M10 3a9 9 0 1 0 11 11H10zM14 3v7h7a8 8 0 0 0-7-7z",
+  Recurring: "M4 11a8 8 0 0 1 14-5l2 3m0-5v5h-5M20 13a8 8 0 0 1-14 5l-2-3m0 5v-5h5",
+  "Import & export": "M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5",
+};
+function NavigationIcon({ name }: { name: string }) {
+  return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"><path d={paths[name]} /></svg>;
 }

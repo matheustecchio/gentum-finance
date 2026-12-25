@@ -149,3 +149,24 @@ it("hides editing for transfers and recurring entries", async () => {
   await screen.findByText("TRANSFER OUT");
   expect(screen.queryByRole("button",{name:"Edit transaction"})).not.toBeInTheDocument();
 });
+
+it("searches beyond the first batch and removes only the chosen chip", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (_url, init) => {
+    const { page } = JSON.parse(init.body).variables;
+    const entries = page === 1 ? [entry] : [
+      { ...entry, id: "match", description: "Market" },
+      { ...entry, id: "other", accountId: "b", description: "Other market" },
+    ];
+    return new Response(JSON.stringify({ data: { entryHistory: { entries, totalCount: 102, hasEntries: true } } }));
+  }));
+  render(<Harness />);
+  await userEvent.selectOptions(screen.getByLabelText("Filter account"), "a");
+  await userEvent.type(screen.getByRole("searchbox"), "market");
+  expect(await screen.findByRole("cell", { name: "Market" })).toBeVisible();
+  expect(screen.queryByText("Other market")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Remove Wallet" }));
+  expect(screen.getByText("Other market")).toBeVisible();
+  expect(screen.getByRole("searchbox")).toHaveValue("market");
+  await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  expect(screen.getByRole("searchbox")).toHaveValue("");
+});

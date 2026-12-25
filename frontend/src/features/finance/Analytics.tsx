@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useId, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { graphql, type Row, type Snapshot } from "./client";
 import { rangeLabel, type Bucket } from "./CashFlowChart";
 import { CashPeriodControls } from "./CashPeriodControls";
@@ -50,12 +50,14 @@ const emptyTotal: Row = { income: "0", expense: "0", net: "0" };
 export function Analytics({
   snapshot,
   overview,
+  onInspect,
   onWealth,
   onManage,
 }: {
   snapshot: Snapshot;
   month?: string;
   overview?: OverviewData;
+  onInspect?: (start: string, end: string, categoryId: string) => void;
   onWealth?: () => void;
   onManage?: () => void;
 }) {
@@ -256,6 +258,7 @@ export function Analytics({
       <section className="analytics-dashboard" aria-label="Analytics overview">
         <div className="analytics-dashboard-header">
           <span>{visible && rangeLabel(visible.start, visible.end)}</span>
+          {controls}
         </div>
         {status}
         {visible &&
@@ -279,6 +282,22 @@ export function Analytics({
                     field="cumulativeExpense"
                   />
                 </button>
+                <section className="spending-list" aria-label={`Spending categories in ${currency}`}>
+                  <header>
+                    <h2>By category</h2>
+                    <button onClick={() => open("expense")}>View all <span aria-hidden="true">&rarr;</span></button>
+                  </header>
+                  {visible.outgoing.filter(row => row.currency === currency).slice(0, 5).map(row => (
+                    <button key={row.categoryId} className="spending-row"
+                      onClick={() => { open("expense"); setCategory(row); }}>
+                      <AnalyticsIcon name={row.name} />
+                      <span>{row.name}</span>
+                      <strong>{formatMoney(row.amount, currency)}</strong>
+                    </button>
+                  ))}
+                  {!visible.outgoing.some(row => row.currency === currency) &&
+                    <p className="muted">No expenses in this period.</p>}
+                </section>
                 <button
                   className="analytics-summary-card income-summary"
                   onClick={() => open("income")}
@@ -330,7 +349,6 @@ export function Analytics({
               </div>
             );
           })}
-        {controls}
         {overview && (
           <>
             <button
@@ -699,6 +717,13 @@ export function Analytics({
           aria-label={`${category.name} transactions`}
         >
           <h2>Transactions</h2>
+          {onInspect && (
+            <button onClick={() => onInspect(
+              visible.selectedStart || visible.start,
+              visible.selectedEnd || visible.end,
+              category.categoryId,
+            )}>View filtered transactions</button>
+          )}
           {(visible.entries || []).length === 0 ? (
             <p>No transactions in this period.</p>
           ) : (
@@ -823,6 +848,7 @@ function SummaryPlot({
   period?: Period;
   bars?: boolean;
 }) {
+  const gradient = useId();
   const matching = rows.filter((row) => row.currency === currency);
   const calendar = buckets?.length ? buckets : matching.map((row) => ({
     start: row.month || row.date,
@@ -870,6 +896,22 @@ function SummaryPlot({
       aria-label={`${chartName}: ${rangeLabel(calendar[0].start, calendar[calendar.length - 1].end)}`}>
       <div className="summary-canvas">
       <svg viewBox="0 0 500 100" preserveAspectRatio="none" aria-hidden="true">
+        {!bars && (
+          <>
+            <defs>
+              <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="currentColor" stopOpacity=".17" />
+                <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            {[10, 35, 60].map(y => <line key={y} x1="0" x2="500" y1={y} y2={y}
+              stroke="var(--border)" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />)}
+            {segments.map((segment, i) => (
+              <polygon key={i} points={`${segment[0].split(",")[0]},85 ${segment.join(" ")} ${segment[segment.length - 1].split(",")[0]},85`}
+                fill={`url(#${gradient})`} />
+            ))}
+          </>
+        )}
         <line x1="0" x2="500" y1="85" y2="85" className="summary-baseline" />
         {bars ? points.map((point, index) => point.value === undefined ? null : (
           <rect key={point.bucket.start}

@@ -5,6 +5,8 @@ import { DesktopStartup } from "./app/DesktopStartup";
 import { App } from "./app/App";
 import { AppProviders } from "./app/providers";
 import "./styles/global.css";
+import "./styles/themes.css";
+import './styles/workspace.css';
 
 applyAppearance(readAppearance());
 
