@@ -1,4 +1,4 @@
-import { AnalyticsIcon } from "./AnalyticsIcon";
+import { CategoryIcon } from "./CategoryIcon";
 import { useId, useState } from "react";
 import { formatMoney } from "../accounts/money";
 import type { Row } from "./client";
@@ -72,7 +72,7 @@ export function MoneyBreakdown({
                           : undefined,
                       }}
                     >
-                      <AnalyticsIcon name={row.name} />
+                      <CategoryIcon name={row.name} />
                     </span>
                     <div className="money-category-name">
                       <strong>{row.name}</strong>
