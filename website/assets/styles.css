@@ -141,9 +141,9 @@ h2 { text-wrap: balance; font-size: clamp(30px,3vw,46px); letter-spacing: -.05em
 .analytics { aspect-ratio: 4 }
 .analytics img { width: 126%; transform: translate(-19%,-42.5%) }
 .transactions { aspect-ratio: 3.29 }
-.transactions img { width: 146%; transform: translate(-21.2%,-62.2%) }
+.transactions img { width: 136%; transform: translate(-17.5%,-37%) }
 .budgets { aspect-ratio: 1.69 }
-.budgets img { width: 262%; transform: translate(-20.5%, -29.5%) }
+.budgets img { width: 250%; transform: translate(-17%, -24%) }
 .band { background: var(--panel); border-top: 1px solid var(--line) }
 .columns { align-items: start }
 .columns p + h3, .local-details div + div { margin-top: 24px }

@@ -16,6 +16,8 @@ Open `http://127.0.0.1:4174`. The build checks local asset paths, anchor targets
 
 All runtime assets are local, including Inter and JetBrains Mono with their SIL Open Font Licenses in `assets/fonts/`. The page has no JavaScript, analytics, external font requests, or financial application connection. The Analytics, Transactions and Budgets screenshots show the application in test mode with fictional data. Keep all three at the same aspect ratio (16:10) and review the CSS crops in the Features section after replacing them.
 
+To reproduce the screenshots, run `npm ci` in `frontend/`, then `npm run dev -- --mode test --host 127.0.0.1 --port 5187`. From the repository root, run `node website/capture-screenshots.mjs`. Install Playwright's Chromium first, or set `GENTUM_CHROME_PATH` to an existing Chromium executable. The capture uses the current React UI with intercepted test transport, a fictional December 2026 ledger, Carbon with the default Theme accent, and a 1440 × 900 viewport at 1.5 device scale (2160 × 1350 PNGs). It never connects to a native ledger. Rebuild the website after capture and inspect all preview tabs and feature crops at desktop and mobile widths.
+
 ## Hosting boundary
 
 Only the contents of `dist/` belong on a static host. Do not deploy the repository, application frontend, backend, desktop package sources, databases, or local configuration with this site. Assets use relative paths so the site also works below a host subdirectory. There are no server routes or environment variables.
