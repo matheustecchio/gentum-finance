@@ -79,16 +79,16 @@ textarea {
 button {
   cursor: pointer;
   font-size: 0.8125rem;
-  border: 1px solid var(--accent-border);
-  background: var(--accent-surface);
-  color: var(--accent-text);
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--text);
   border-radius: 5px;
   padding: 10px 18px;
   font-weight: 500;
 }
-button:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent);
+button:enabled:hover {
+  background: var(--surface-hover);
+  border-color: var(--control-border);
 }
 button:disabled {
   opacity: 0.5;
@@ -197,10 +197,14 @@ nav button {
   font-size: 0.8125rem;
   padding: 11px 13px;
 }
-nav button.active,
-nav button:hover {
+nav button:enabled:hover {
+  background: var(--surface-hover);
+  border-color: transparent;
+  color: var(--text);
+}
+nav button.active {
   background: var(--accent-surface);
-  border-color: var(--accent-border);
+  border-color: transparent;
   color: var(--accent-text);
 }
 .profile {
@@ -365,10 +369,10 @@ th:last-child {
 }
 .secondary {
   background: var(--surface-raised);
-  color: var(--accent-text);
-  border-color: var(--control-border);
+  color: var(--text);
+  border-color: var(--border);
 }
-.secondary:hover {
+.secondary:enabled:hover {
   background: var(--surface-hover);
 }
 .actions {
@@ -758,8 +762,9 @@ button[type="submit"] {
   border-color: transparent;
   font-weight: 600;
 }
-button[type="submit"]:hover {
+button[type="submit"]:enabled:hover {
   background: var(--accent) var(--accent-fill);
+  border-color: transparent;
   filter: brightness(.92);
 }
 :root[data-style]:not([data-style="Classic"]) :is(button:not(.cash-segments button), input:not([type="color"]), select, .panel, dialog) {
