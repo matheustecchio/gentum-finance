@@ -76,13 +76,28 @@ Use `main` as the base for new work. When switching is safe, update it with
 `git pull --ff-only`, then create a descriptive working branch. Preserve existing
 changes and never discard work or rewrite history to switch branches.
 
+Write commit and pull-request titles in English using `type(scope): imperative action`,
+with no trailing period. Choose the type that accurately describes the change.
+Use `feat` for a new feature, `fix` for a bug fix, `perf` for a performance improvement,
+`docs` for documentation, or `chore` for maintenance. Use a recognizable scope such
+as `frontend`, `desktop`, `website`, or `docs`. The following titles illustrate this convention.
+
+- `feat(frontend): add budget filters`
+- `fix(desktop): refresh the taskbar icon`
+
+When a pull request contains a single commit and both have the same scope, use the
+same title for the commit and the pull request.
+
 When commits are requested:
 
 1. Create a descriptive `feature/`, `fix/`, `docs/`, or `chore/` branch from the updated `main`.
 2. Stage explicit paths and split substantial work into focused logical commits.
-3. Write concise commit messages in imperative mood.
+3. Write concise commit messages using the title convention above.
+   Sign every commit without bypassing signing, and verify all commit signatures
+   before pushing. Resolve any signing or verification failure before proceeding.
 4. Run the checks required by `CONTRIBUTING.md` before committing.
-5. Push only with explicit authorization. Never force-push or rewrite published history.
+5. Push only with explicit authorization. Never force-push or rewrite published
+   history.
 6. Before opening a pull request, check for an existing PR from the branch and update it instead of creating a duplicate.
 7. Target `main` for implementation pull requests, complete `.github/PULL_REQUEST_TEMPLATE.md`, and report exact passing, blocked, skipped, or unavailable checks. Use `gh pr create --base main` or the equivalent explicit base in the GitHub tool.
 8. Leave review and merge to the repository owner unless explicitly asked to perform them.
