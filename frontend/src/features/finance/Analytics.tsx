@@ -5,6 +5,7 @@ import { CashPeriodControls } from "./CashPeriodControls";
 import { CalendarFlowChart } from "./CalendarFlowChart";
 import { MoneyBreakdown } from "./MoneyBreakdown";
 import { WealthEstimateNote } from "./WealthEstimateNote";
+import { CategoryIcon } from "./CategoryIcon";
 import { AnalyticsIcon } from "./AnalyticsIcon";
 import { AnalyticsLineChart } from "./AnalyticsLineChart";
 import { formatMoney } from "../accounts/money";
@@ -290,7 +291,7 @@ export function Analytics({
                   {visible.outgoing.filter(row => row.currency === currency).slice(0, 5).map(row => (
                     <button key={row.categoryId} className="spending-row"
                       onClick={() => { open("expense"); setCategory(row); }}>
-                      <AnalyticsIcon name={row.name} />
+                      <CategoryIcon name={row.name} />
                       <span>{row.name}</span>
                       <strong>{formatMoney(row.amount, currency)}</strong>
                     </button>
@@ -741,7 +742,7 @@ export function Analytics({
                     .map((entry) => (
                       <li key={entry.id}>
                         <span className="money-category-icon">
-                          <AnalyticsIcon name={category.name} />
+                          <CategoryIcon name={category.name} />
                         </span>
                         <div>
                           <strong>{entry.description || category.name}</strong>
