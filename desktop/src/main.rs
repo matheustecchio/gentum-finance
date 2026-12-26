@@ -274,8 +274,46 @@ async fn open_page(url: &str) -> Result<(), String> {
     }
 }
 
+// Tauri sets ICON_SMALL. Supply ICON_BIG separately so the taskbar and
+// Alt+Tab can use the current executable's wallet instead of a cached icon.
+#[cfg(windows)]
+fn set_taskbar_icon(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    use tauri::utils::platform::WINDOWS_APP_ICON_RESOURCE_ID;
+    use windows_sys::Win32::{
+        System::LibraryLoader::GetModuleHandleW,
+        UI::WindowsAndMessaging::{LoadIconW, SendMessageW, ICON_BIG, WM_SETICON},
+    };
+
+    let window = app
+        .get_webview_window("main")
+        .ok_or("Missing main window")?;
+    let hwnd = window.hwnd()?;
+    // SAFETY: The window is live during setup. LoadIconW returns a shared
+    // resource owned by the executable for the lifetime of the process.
+    unsafe {
+        let module = GetModuleHandleW(std::ptr::null());
+        if module.is_null() {
+            return Err(std::io::Error::last_os_error().into());
+        }
+        let icon = LoadIconW(module, WINDOWS_APP_ICON_RESOURCE_ID as *const u16);
+        if icon.is_null() {
+            return Err(std::io::Error::last_os_error().into());
+        }
+        SendMessageW(hwnd.0, WM_SETICON, ICON_BIG as usize, icon as isize);
+    }
+    Ok(())
+}
+
 fn main() {
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(windows)]
+    let builder = builder.setup(|app| {
+        if let Err(error) = set_taskbar_icon(app) {
+            eprintln!("Could not set the taskbar icon: {error}");
+        }
+        Ok(())
+    });
+    let app = builder
         .plugin(
             tauri::plugin::Builder::<tauri::Wry>::new("local-navigation")
                 .on_navigation(|webview, url| {

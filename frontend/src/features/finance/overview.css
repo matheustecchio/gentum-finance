@@ -356,7 +356,7 @@
 .analytics-period { display: grid; gap: 1rem; margin-bottom: 1.5rem; }
 .period-options, .period-navigation, .period-dates { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
 .period-options button { background: var(--surface-raised); color: var(--text); border: 1px solid transparent; }
-.period-options button[aria-pressed="true"] { background: var(--accent-surface); color: var(--accent-text); border-color: var(--accent-surface); }
+.period-options button[aria-pressed="true"] { background: var(--accent-surface); color: var(--accent-text); border-color: transparent; }
 .period-dates label { display: grid; gap: .35rem; }
 .analytics-flow-track { width: 100%; }
 

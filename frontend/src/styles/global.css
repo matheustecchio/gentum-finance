@@ -21,11 +21,24 @@
   --surface-hover: light-dark(#eceef1, #242424);
   --text: light-dark(#1a1b1e, #f0f0f0);
   --muted: light-dark(#535962, #adadad);
-  --accent: light-dark(#245cd1, #79acff);
-  --accent-text: light-dark(#194cac, #a5cdff);
-  --accent-surface: light-dark(#e5efff, #19334a);
-  --accent-border: light-dark(#5071ae, #609bc9);
-  --accent-hover: light-dark(#d1e5ff, #214561);
+  --brand-blue: light-dark(#245cd1, #79acff);
+  --brand-green: light-dark(#067344, #80ed99);
+  --brand-gradient: linear-gradient(110deg, var(--brand-blue), var(--brand-green));
+  --accent-start: var(--brand-blue);
+  --accent-end: var(--brand-green);
+  --theme-accent-start: var(--brand-blue);
+  --theme-accent-end: var(--brand-green);
+  --accent: var(--accent-start);
+  --accent-fill: linear-gradient(110deg, var(--accent-start), var(--accent-end));
+  --accent-ink: light-dark(#fff, #081922);
+  --accent-text: color-mix(in srgb, var(--accent) 70%, var(--text));
+  --accent-border: color-mix(in srgb, var(--accent) 72%, var(--surface));
+  --accent-surface-color: color-mix(in srgb, var(--accent) 19%, var(--surface));
+  --accent-surface: linear-gradient(110deg, var(--accent-surface-color),
+    color-mix(in srgb, var(--accent-end) 14%, var(--surface)));
+  --accent-hover: linear-gradient(110deg,
+    color-mix(in srgb, var(--accent) 25%, var(--surface)),
+    color-mix(in srgb, var(--accent-end) 21%, var(--surface)));
   --border: light-dark(#d6d9df, #373737);
   --control-border: light-dark(#787e86, #777777);
   --income: light-dark(#116443, #65d6a0);
@@ -140,7 +153,7 @@ small {
   letter-spacing: -.045em;
 }
 .wordmark {
-  background: linear-gradient(110deg, light-dark(#245cd1, #79acff), light-dark(#067344, #80ed99));
+  background: var(--brand-gradient);
   background-clip: text;
   color: transparent;
 }
@@ -699,21 +712,55 @@ summary:hover { color: var(--text); }
 [data-style="Rounded"] { --curve: 16px; }
 [data-style="Bended"] { --curve: 10px; }
 [data-style="Sharped"] { --curve: 2px; }
-[data-accent="Graphite"] { --tint: light-dark(#424955, #d3d9e3); }
-[data-accent="Blue"] { --tint: light-dark(#1857b6, #85baff); }
-[data-accent="Teal"] { --tint: light-dark(#006859, #65e0cb); }
-[data-accent="Green"] { --tint: light-dark(#39690e, #a5db70); }
-[data-accent="Gold"] { --tint: light-dark(#765800, #f3cf5a); }
-[data-accent="Orange"] { --tint: light-dark(#a03f00, #ffa469); }
-[data-accent="Rose"] { --tint: light-dark(#ac2158, #ff90b7); }
-[data-accent="Violet"] { --tint: light-dark(#6437b5, #c2acff); }
-:root[data-accent]:not([data-accent="Auto"]) {
-  --accent: var(--tint);
-  --accent-text: var(--tint);
-  --accent-surface: color-mix(in srgb, var(--tint) 13%, var(--surface));
-  --accent-hover: color-mix(in srgb, var(--tint) 21%, var(--surface));
-  --accent-border: color-mix(in srgb, var(--tint) 65%, var(--canvas));
-  --assets: var(--tint);
+[data-accent="Gentum"] {
+  --accent-start: var(--brand-blue);
+  --accent-end: var(--brand-green);
+}
+[data-accent="Theme"] {
+  --accent-start: var(--theme-accent-start);
+  --accent-end: var(--theme-accent-end);
+}
+[data-accent="Graphite"] {
+  --accent-start: light-dark(#424955, #bfc9d8);
+  --accent-end: light-dark(#5a536f, #e6ddfa);
+}
+[data-accent="Blue"] {
+  --accent-start: light-dark(#1857b6, #85baff);
+  --accent-end: light-dark(#006a85, #79e1fa);
+}
+[data-accent="Teal"] {
+  --accent-start: light-dark(#006859, #65e0cb);
+  --accent-end: light-dark(#2454a2, #89b5ff);
+}
+[data-accent="Green"] {
+  --accent-start: light-dark(#39690e, #a5db70);
+  --accent-end: light-dark(#00665c, #6ae5b9);
+}
+[data-accent="Gold"] {
+  --accent-start: light-dark(#765800, #f3cf5a);
+  --accent-end: light-dark(#93450c, #ffae73);
+}
+[data-accent="Orange"] {
+  --accent-start: light-dark(#a03f00, #ffa469);
+  --accent-end: light-dark(#a52853, #ff94b6);
+}
+[data-accent="Rose"] {
+  --accent-start: light-dark(#ac2158, #ff90b7);
+  --accent-end: light-dark(#7941b4, #c3aaff);
+}
+[data-accent="Violet"] {
+  --accent-start: light-dark(#6437b5, #c2acff);
+  --accent-end: light-dark(#2755be, #86bbff);
+}
+button[type="submit"] {
+  background: var(--accent) var(--accent-fill);
+  color: var(--accent-ink);
+  border-color: transparent;
+  font-weight: 600;
+}
+button[type="submit"]:hover {
+  background: var(--accent) var(--accent-fill);
+  filter: brightness(.92);
 }
 :root[data-style]:not([data-style="Classic"]) :is(button:not(.cash-segments button), input:not([type="color"]), select, .panel, dialog) {
   border-radius: var(--curve);
@@ -764,12 +811,6 @@ summary:hover { color: var(--text); }
 [data-shape="Rounded"]::before { border-radius: 7px; }
 [data-shape="Bended"]::before { border-radius: 5px; }
 [data-shape="Sharped"]::before { border-radius: 1px; }
-.appearance .style-options button[aria-pressed="true"] {
-  color: var(--text);
-  border-color: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--muted);
-  background: var(--surface-hover);
-}
 @media (max-width: 540px) {
   .style-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .theme-options { gap: 6px; }
@@ -785,8 +826,8 @@ summary:hover { color: var(--text); }
   padding: 6px;
   border-radius: 20px;
 }
-.appearance .accent-options button[aria-pressed]:first-child { min-width: 72px; }
-.accent-options span { width: 23px; height: 23px; border-radius: 50%; background: var(--tint); }
+.appearance .accent-options button[data-accent="Theme"] { display: flex; gap: 6px; padding-inline: 8px; }
+.accent-options span { width: 23px; height: 23px; border-radius: 50%; background: linear-gradient(110deg, var(--accent-start), var(--accent-end)); }
 
 /* Keep native keyboard, form and accessibility behavior. */
 @supports (appearance: base-select) and selector(::picker(select)) {
@@ -850,7 +891,7 @@ summary:hover { color: var(--text); }
     font-family: system-ui, sans-serif;
     font-weight: 700;
   }
-  select option:checked { background: var(--accent-surface); color: var(--accent-text); }
+  select option:checked { background: var(--accent-surface-color); color: var(--accent-text); }
   select option:enabled:hover, select option:focus-visible { background: var(--surface-hover); }
   select option:focus-visible { outline: 1px solid var(--accent-border); outline-offset: -1px; }
   select option:disabled { color: var(--muted); cursor: default; }

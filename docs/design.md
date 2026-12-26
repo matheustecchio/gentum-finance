@@ -1,6 +1,6 @@
 # Interface design
 
-Gentum uses adaptive light and dark surfaces with blue controls by default and semantic colors for financial data. The interface runs inside the local Tauri desktop application. The public website is a separate static surface.
+Gentum uses adaptive light and dark surfaces with a blue-to-mint accent by default and semantic colors for financial data. The interface runs inside the local Tauri desktop application. The public website is a separate static surface.
 
 ## Visual roles
 
@@ -13,12 +13,15 @@ The tokens in `frontend/src/styles/global.css` define the shared palette. The ta
 | Raised surface | `--surface-raised` | `#181818` |
 | Primary text | `--text` | `#f0f0f0` |
 | Secondary text | `--muted` | `#adadad` |
-| Interface accent | `--accent` | `#79acff` |
+| Primary fill | `--brand-gradient` | `#79acff` to `#80ed99` |
+| Focus and native controls | `--accent` | `#79acff` |
 | Income and positive changes | `--income` | `#65d6a0` |
 | Spending and negative changes | `--expense` | `#ff8290` |
 | Assets and net cash-flow amounts | `--assets` | `#86b4ff` |
 
 JetBrains Mono is self-hosted from the bundled Latin variable font. Its SIL Open Font License is included beside the font. Surfaces use fine borders and restrained corners. Focus outlines, native controls, placeholders, selection and scrollbars follow the shared theme. Category colors remain the user's saved colors.
+
+In Appearance, **Theme** appears first and is selected for new profiles, existing Auto selections and Reset defaults. Both Carbon palettes use the Gentum blue-to-mint gradient. Every accent uses a two-color gradient with separate stops for light and dark mode. **Gentum** applies the brand gradient across any palette. Saved color choices keep their names and use the new gradients.
 
 ## Brand assets
 
@@ -32,6 +35,8 @@ python scripts/generate-icons.py
 ```
 
 This writes transparent signatures for dark (`gentum-brand.svg`) and light (`gentum-mark.svg`) backgrounds and renders the 512 px PNG and 16-256 px ICO in `desktop/icons`. Each ICO size is rendered directly from the vector. The common Tauri configuration bundles the PNG for Linux and the Windows override selects the ICO for the executable and NSIS. No website files are required at build time or runtime.
+
+Windows uses the main executable?s shared icon resource for the large window icon (`WM_SETICON` with `ICON_BIG`). Tauri supplies the small icon. Check both sizes on the running window as well as the installer resource when reviewing taskbar changes.
 
 For release review, compare the installed executable and the .deb desktop entry's hicolor icon with the generated artwork before diagnosing shell caches. Check fresh installs and upgrades with a fictional ledger, including relaunch from existing shortcuts. After the desktop change lands, refresh #80's previews using the workspace Playwright scenario with `GENTUM_PREVIEWS` set to a temporary output directory.
 
