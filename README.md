@@ -1,18 +1,30 @@
+<img src="desktop/icons/icon.png" alt="Gentum Finance wallet icon" width="80" height="80">
+
 # Gentum Finance
 
-A desktop personal-finance application that keeps your ledgers on your computer. Track accounts, transactions, transfers, budgets and spending without an online account.
+A local-first desktop personal-finance app that keeps your ledgers on your computer. Track accounts, transactions, transfers, budgets and spending without an online account.
+
+**[Download Gentum Finance](https://matheustecchio.github.io/gentum-finance/#download)**
+
+Validated installer targets are **Linux x86_64 (.deb)** on Ubuntu 24.04-compatible systems and **Windows x64 (NSIS .exe)**. macOS and ARM packages are not supported.
+
+## Key features
+
+- **Everyday finances:** manage accounts, transactions, linked transfers and transaction corrections.
+- **Analytics and budgets:** explore dated income, spending, cash-flow and wealth charts, and set spending limits.
+- **Recurring income and expenses:** schedule weekly, every-two-weeks, monthly or yearly entries with automatic entry or confirmation.
+- **CSV import and file export:** preview and import up to 100,000 records with progress, cancellation and full rollback, with native file export.
+- **Separate local ledgers:** keep ledgers on your computer, each with optional PIN protection.
+
+This is an early MVP. Use fictional data while evaluating it. The PIN is an app lock, not database encryption.
 
 ## Desktop application
 
 React runs inside a Tauri window. Go owns the financial rules and starts a bundled PostgreSQL database. The installed application requires no Docker, Go, Node.js, Rust or separate PostgreSQL installation. Native GTK/WebKit system libraries are normal Linux package prerequisites.
 
-Validated installer targets are **Linux x86_64 (.deb)** on Ubuntu 24.04-compatible systems and **Windows x64 (NSIS .exe)**. Pushes and pull requests targeting `main` run backend, frontend and website checks. Maintainers publish both installers and generated notes by starting **Release** via **Actions → Run workflow**, choosing a `patch` (default), `minor` or `major` bump from the highest published stable version; the first release is `1.0.0`. See [manual releases](docs/releases.md). [Download Gentum Finance](https://matheustecchio.github.io/gentum-finance/#download). Website deployment uses the separate manual **Publish website** workflow. macOS and ARM packages are not supported.
+Recurring schedules let you review upcoming and overdue items, adjust or skip an occurrence, and edit future occurrences. The app processes due dates while open and catches up on the next launch. CSV import links unique matching recurring charges to avoid counting them twice. See the [recurring decision](docs/decisions/0010-recurring-occurrences.md).
 
-Features include dated Analytics with income/spending/cash-flow and wealth charts, transaction corrections, separate local ledgers, optional PIN protection, recurrence, budgets, CSV previews/import with up to 100,000 records, progress, cancellation and full rollback, and native file export.
-
-Recurring schedules support weekly, every-two-weeks, monthly and yearly income or expenses. Choose automatic entry or confirmation, review upcoming and overdue items, adjust or skip an occurrence, and edit future occurrences. The app processes due dates while open and catches up on the next launch. CSV import links unique matching recurring charges to avoid counting them twice. See the [recurring decision](docs/decisions/0010-recurring-occurrences.md).
-
-This is an early MVP. Use fictional data while evaluating it. The PIN is an app lock, not database encryption.
+Pushes and pull requests targeting `main` run backend, frontend and website checks. Maintainers publish both installers and generated notes by starting **Release** via **Actions → Run workflow**, choosing a `patch` (default), `minor` or `major` bump from the highest published stable version; the first release is `1.0.0`. See [manual releases](docs/releases.md). Website deployment uses the separate manual **Publish website** workflow.
 
 ## Build from source
 
