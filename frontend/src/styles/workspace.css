@@ -23,8 +23,8 @@
 .sidebar svg { flex-shrink: 0; }
 .app-shell :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 aside.sidebar nav button.add-transaction {
-  background: var(--accent);
-  color: var(--canvas);
+  background: var(--accent) var(--accent-fill);
+  color: var(--accent-ink);
   justify-content: center;
   font-weight: 600;
   padding: 8px;

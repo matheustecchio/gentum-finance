@@ -15,7 +15,7 @@ function systemMode() {
 }
 const fonts = ["Segoe UI", "Geist", "JetBrains Mono", "System Sans", "Georgia", "Consolas"] as const;
 const styles = ["Classic", "Rounded", "Bended", "Sharped"] as const;
-const accents = ["Auto", "Graphite", "Blue", "Teal", "Green", "Gold", "Orange", "Rose", "Violet"] as const;
+const accents = ["Theme", "Gentum", "Graphite", "Blue", "Teal", "Green", "Gold", "Orange", "Rose", "Violet"] as const;
 type Preferences = {
   accent: typeof accents[number];
   mode: typeof modes[number];
@@ -24,7 +24,7 @@ type Preferences = {
   font: typeof fonts[number];
   style: typeof styles[number];
 };
-const defaults: Preferences = { mode: "Dark", Dark: "Carbon", Light: "White", font: "Segoe UI", style: "Classic", accent: "Auto" };
+const defaults: Preferences = { mode: "Dark", Dark: "Carbon", Light: "White", font: "Segoe UI", style: "Classic", accent: "Theme" };
 const key = "gentum:appearance";
 
 export function readAppearance(): Preferences {
@@ -124,10 +124,11 @@ export function Appearance() {
         <legend>Accent color</legend>
         <div className="accent-options">
           {accents.map(accent => (
-            <button key={accent} data-accent={accent} title={accent === "Auto" ? "Use the theme color" : accent}
+            <button key={accent} data-accent={accent} title={accent === "Theme" ? "Use the theme color" : accent}
               aria-label={accent} aria-pressed={values.accent === accent}
               onClick={() => update({ accent })}>
-              {accent === "Auto" ? "Auto" : <span aria-hidden="true" />}
+              <span aria-hidden="true" />
+              {accent === "Theme" && "Theme"}
             </button>
           ))}
         </div>

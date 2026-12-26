@@ -36,6 +36,8 @@ for (const viewport of [
       await expect(add.locator(".asset-icon")).toBeVisible();
       await expect(add.locator(".asset-icon")).not.toHaveCSS("mask-image", "none");
       await expect(add).toHaveCSS("background-color", "rgb(121, 172, 255)");
+      await expect(add).toHaveCSS("background-image", /linear-gradient.*121, 172, 255.*128, 237, 153/);
+      await expect(nav.locator(".active")).toHaveCSS("background-image", /linear-gradient/);
       await sidebar.getByRole("button", { name: "Collapse navigation" }).focus();
       for (const button of await nav.getByRole("button").all()) {
         await page.keyboard.press("Tab");
@@ -93,10 +95,12 @@ for (const viewport of [
         await popup.getByRole("button", { name: "Light", exact: true }).click();
         await popup.getByRole("button", { name: "White" }).click();
         await expect(add).toHaveCSS("background-color", "rgb(36, 92, 209)");
+        await expect(add).toHaveCSS("background-image", /linear-gradient.*36, 92, 209.*6, 115, 68/);
         await popup.getByLabel("Font").selectOption("System Sans");
         await popup.getByRole("button", { name: "Blue" }).click();
+        await expect(add).toHaveCSS("background-image", /linear-gradient.*24, 87, 182.*0, 106, 133/);
         await popup.getByRole("button", { name: "Rounded" }).click();
-        await expect(popup.getByRole("button", { name: "Blue" })).toHaveCSS("color", "rgb(24, 87, 182)");
+        await expect(popup.getByRole("button", { name: "Blue" })).toHaveAttribute("aria-pressed", "true");
         await expect(page.locator("html")).toHaveCSS("background-color", "rgb(255, 255, 255)");
         await page.reload();
         await settings.click();
@@ -110,7 +114,7 @@ for (const viewport of [
         await expect(page.locator("html")).toHaveCSS("background-color", "rgb(255, 255, 255)");
         await popup.getByRole("button", { name: "Reset defaults" }).click();
         await expect(popup.getByLabel("Font")).toHaveValue("Segoe UI");
-        await expect(popup.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "true");
+        await expect(popup.getByRole("button", { name: "Theme" })).toHaveAttribute("aria-pressed", "true");
       }
       await popup.getByRole("button", { name: "About" }).click();
       await expect(popup.getByRole("heading", { name: "Gentum", exact: true })).toBeVisible();
@@ -142,7 +146,17 @@ test("migrates appearance, keeps both schemes and separates shape from accent", 
   const button = (name:string) => page.getByRole("button", {name, exact:true});
   const html = page.locator("html");
   await button("Settings").click();
+  const accents = page.getByRole("group", { name: "Accent color" }).getByRole("button");
+  const add = button("Add transaction");
+  const brand = /linear-gradient.*121, 172, 255.*128, 237, 153/;
+  await expect(accents.first()).toHaveAccessibleName("Theme");
+  await expect(button("Theme")).toHaveAttribute("aria-pressed", "true");
   await expect(button("Carbon Darker")).toHaveAttribute("aria-pressed","true");
+  await expect(add).toHaveCSS("background-image", brand);
+  await button("Carbon").click();
+  await expect(add).toHaveCSS("background-image", brand);
+  await button("Midnight").click();
+  await expect(add).toHaveCSS("background-image", /linear-gradient.*193, 206, 255.*145, 188, 255/);
   await expect(button("Bended")).toHaveAttribute("aria-pressed","true");
   const accent = () => html.evaluate(el => getComputedStyle(el).getPropertyValue("--accent"));
   for (const [mode, names] of [
@@ -156,6 +170,15 @@ test("migrates appearance, keeps both schemes and separates shape from accent", 
       await expect(html).toHaveAttribute("data-theme",name);
       await expect(html).toHaveCSS("color-scheme",mode.toLowerCase());
     }
+    for (const option of await accents.all()) {
+      await option.click();
+      const swatch = option.locator("span");
+      await expect(swatch).toHaveCSS("background-image", /^linear-gradient/);
+      const gradient = await swatch.evaluate(el => getComputedStyle(el).backgroundImage);
+      await expect(add).toHaveCSS("background-image", gradient);
+      await expect(page.locator(".sidebar .navigation-links .active")).toHaveCSS("background-image", /^linear-gradient/);
+    }
+    await button("Theme").click();
     const before = await accent();
     for (const shape of ["Classic","Rounded","Bended","Sharped"]) {
       await button(shape).click();
