@@ -37,7 +37,7 @@ The standalone Windows preview workflow is retired. For local builds, see [devel
 
 Windows x64 NSIS and Linux x86_64 Debian packages use Tauri Updater. Linux needs dpkg and interactive authorization. If installation is unavailable, close Gentum and use [official downloads](https://github.com/matheustecchio/gentum-finance/releases/latest). Updater signatures are separate from Authenticode. Windows may still display warnings or block installation. Leave Smart App Control enabled.
 
-A background check requests GitHub's latest stable feed at startup. Settings > About shows the installed version, supports retry and links to downloads. Later dismisses the offer for this session. A manual check can show it again. Approval downloads the package, verifies its signature and version, closes the private service and waits for PostgreSQL shutdown before installation and restart. An interrupted download leaves the service running. After installer failure reopen Gentum if necessary and unlock the ledger again.
+A background check requests GitHub's latest stable feed at startup. When an update is available, Gentum shows a notification in the workspace with the version and a **Release notes** link that opens the corresponding GitHub release in the system browser. Closing the notification dismisses the offer for this session. Settings > About shows the installed version, lets you check again and links to downloads. Choosing **Update** downloads the package, verifies its signature and version, closes the private service and waits for PostgreSQL shutdown before installation and restart. An interrupted download leaves the service running. After installer failure reopen Gentum if necessary and unlock the ledger again.
 
 ### Signing and recovery
 

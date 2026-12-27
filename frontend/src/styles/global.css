@@ -975,4 +975,69 @@ button[type="submit"]:enabled:hover {
 
 .updates { margin-block: 16px; overflow-wrap: anywhere; }
 .updates button { margin: 4px 8px 4px 0; }
+.update-settings-actions { margin-top: 8px; }
+.update-notes-link { width: fit-content; color: var(--accent-text); }
+.update-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.update-notification {
+  position: fixed;
+  z-index: 20;
+  inset-inline-end: 16px;
+  inset-block-end: 16px;
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 24%);
+  overflow-wrap: anywhere;
+}
+.update-notification h2 {
+  margin: 0;
+  padding-inline-end: 32px;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: normal;
+}
+.update-notification p { margin: 0; color: var(--muted); font-size: 13px; }
+.update-notification .update-version { color: var(--text); }
+.update-notification .update-dismiss {
+  position: absolute;
+  inset-inline-end: 9px;
+  inset-block-start: 9px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+.update-notification .update-dismiss:enabled:hover {
+  background: var(--surface-hover);
+  border-color: transparent;
+  color: var(--text);
+}
+.update-notification .update-install,
+.updates .update-install {
+  background: var(--accent) var(--accent-fill);
+  border-color: transparent;
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.update-notification .update-install:enabled:hover,
+.updates .update-install:enabled:hover { filter: brightness(.92); }
+.update-notification .update-install { width: 100%; margin-top: 4px; }
 .release-notes { white-space: pre-wrap; max-height: 12rem; overflow: auto; }
