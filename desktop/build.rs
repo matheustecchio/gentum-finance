@@ -7,6 +7,7 @@ fn main() {
             "update_status",
             "check_update",
             "install_update",
+            "open_release_notes",
             "open_downloads",
             "open_license",
         ]),

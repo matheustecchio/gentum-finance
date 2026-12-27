@@ -346,6 +346,7 @@ fn main() {
             updates::update_status,
             updates::check_update,
             updates::install_update,
+            updates::open_release_notes,
             open_downloads,
             open_license
         ])

@@ -426,7 +426,6 @@ function Wallet({
             </svg>
           </button>
         </header>
-        {!settings && updates.banner}
         {!settings && notice && (
           <p role="status" className="notice">
             {notice}
@@ -937,6 +936,7 @@ function Wallet({
           </section>
         )}
       </main>
+      {!settings && updates.notification}
     </div>
   );
 }

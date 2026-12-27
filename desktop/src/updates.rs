@@ -23,7 +23,7 @@ pub fn update_status() -> bool {
 pub async fn check_update(
     app: AppHandle,
     pending: State<'_, Pending>,
-) -> Result<Option<(String, String)>, String> {
+) -> Result<Option<String>, String> {
     if !update_status() {
         return Err("Updates disabled".into());
     }
@@ -47,9 +47,26 @@ pub async fn check_update(
         .await
         .map_err(|_| "Timeout")?
         .map_err(|e| e.to_string())?;
-    Ok(slot
-        .as_ref()
-        .map(|u| (u.version.clone(), u.body.clone().unwrap_or_default())))
+    Ok(slot.as_ref().map(|u| u.version.clone()))
+}
+
+#[tauri::command]
+pub async fn open_release_notes(
+    version: String,
+    pending: State<'_, Pending>,
+) -> Result<(), String> {
+    let url = {
+        let slot = pending.0.try_lock().map_err(|_| "Busy")?;
+        let update = slot
+            .as_ref()
+            .filter(|update| update.version == version)
+            .ok_or("Check again")?;
+        format!(
+            "https://github.com/matheustecchio/gentum-finance/releases/tag/v{}",
+            update.version
+        )
+    };
+    super::open_page(&url).await
 }
 
 #[tauri::command]
