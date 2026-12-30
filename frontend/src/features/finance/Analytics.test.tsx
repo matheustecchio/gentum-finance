@@ -499,7 +499,7 @@ it("compares monthly bars on one scale per currency, leaves gaps and opens both 
     preferences={{ spentChart: "bars", combineSpentAndIncome: true }} />);
   await screen.findByRole("group", { name: /^Spent and Income:/ });
   const calendar = within(screen.getByRole("group", { name: "Cash flow calendar" }));
-  const year = calendar.getByRole("button", { name: "2026", exact: true });
+  const year = calendar.getByRole("button", { name: /^2026$/ });
   fireEvent.click(year);
   expect(year).toHaveAttribute("aria-pressed", "true");
   const [eur, usd] = await screen.findAllByRole("group", { name: /^Spent and Income:.*Jan.*Dec/ });
