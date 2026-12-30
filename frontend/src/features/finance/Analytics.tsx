@@ -928,10 +928,12 @@ function SummaryPlot({
   }));
   const values = slots.flatMap(({ amounts }) =>
     amounts.flatMap((amount) => amount ? [amount.value] : []));
-  const low = values.reduce((a, b) => (a < b ? a : b), 0n),
-    high = values.reduce((a, b) => (a > b ? a : b), 0n);
+  const isWealth = field === "amount";
+  const scaleStart = isWealth ? (values[0] ?? 0n) : 0n;
+  const low = values.reduce((a, b) => (a < b ? a : b), scaleStart),
+    high = values.reduce((a, b) => (a > b ? a : b), scaleStart);
   const y = (value: bigint) => high === low
-    ? 85 : 85 - Number(((value - low) * 7500n) / (high - low)) / 100;
+    ? (isWealth ? 47.5 : 85) : 85 - Number(((value - low) * 7500n) / (high - low)) / 100;
   const baseline = bars ? y(0n) : 85;
   const x = (index: number) => ((index + 0.5) * 500) / Math.max(1, calendar.length);
   const barWidth = Math.min(18, 320 / Math.max(1, calendar.length));

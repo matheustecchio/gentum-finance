@@ -742,3 +742,40 @@ it("keeps the wealth card available when an unsupported history amount cannot be
   expect(wealth).toHaveTextContent("€1.00");
   expect(wealth.querySelectorAll(".summary-point")).toHaveLength(1);
 });
+
+it("shows small balance changes across the 30-day wealth preview", async () => {
+  vi.stubGlobal("fetch", fixture());
+  const wealth = Array.from({ length: 31 }, (_, i) => ({
+    date: new Date(Date.UTC(2026, 8, 21 + i)).toISOString().slice(0, 10),
+    amount: i < 8 ? "100000000" : i < 20 ? "100010000" : "100006000",
+  }));
+  render(<Analytics snapshot={snapshot} overview={{
+    currency: "EUR", today: "2026-10-21", rateDate: "", rateError: "", converted: false, flows: [], wealth,
+  }} />);
+  await screen.findByRole("button", { name: /Spent · EUR/ });
+  const chart = screen.getByRole("img", { name: /Wealth:/ });
+  const markers = [...chart.querySelectorAll<HTMLElement>(".summary-point")];
+  const heights = markers.map((point) => parseFloat(point.style.top));
+  expect(markers).toHaveLength(31);
+  expect(markers[8]).toHaveAttribute("title", expect.stringContaining("€1,000,100.00"));
+  expect(markers[20]).toHaveAttribute("title", expect.stringContaining("€1,000,060.00"));
+  expect(heights[0] - heights[8]).toBeGreaterThan(10);
+  expect(heights[20] - heights[19]).toBeGreaterThan(10);
+  expect(heights[8]).toBe(heights[19]);
+  expect(heights[20]).toBe(heights[30]);
+});
+
+it("keeps a flat wealth history level and plots only available days", async () => {
+  vi.stubGlobal("fetch", fixture());
+  render(<Analytics snapshot={snapshot} overview={{
+    currency: "EUR", today: "2026-10-21", rateDate: "", rateError: "", converted: false, flows: [],
+    wealth: [{ date: "2026-10-20", amount: "100000000" }, { date: "2026-10-21", amount: "100000000" }],
+  }} />);
+  await screen.findByRole("button", { name: /Spent · EUR/ });
+  const chart = screen.getByRole("img", { name: /Wealth:.*20.*21 Oct/ });
+  const heights = [...chart.querySelectorAll<HTMLElement>(".summary-point")].map((point) => parseFloat(point.style.top));
+  expect(heights).toHaveLength(2);
+  expect(heights[0]).toBe(heights[1]);
+  expect(heights[0]).toBeGreaterThan(25);
+  expect(heights[0]).toBeLessThan(75);
+});
