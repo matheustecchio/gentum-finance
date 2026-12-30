@@ -123,14 +123,14 @@ it("applies Analytics chart preferences immediately and restores them after remo
   expect(combine).not.toBeChecked();
   await userEvent.click(combine);
   await userEvent.click(settings.getByRole("button", { name: "Close settings" }));
-  expect(screen.getByRole("img", { name: /^Spent and Income:/ })).toBeVisible();
+  expect(screen.getByRole("group", { name: /^Spent and Income:/ })).toBeVisible();
 
   await userEvent.click(screen.getByRole("button", { name: "Transactions" }));
   await userEvent.click(within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", { name: "Analytics" }));
-  expect(await screen.findByRole("img", { name: /^Spent and Income:/ })).toBeVisible();
+  expect(await screen.findByRole("group", { name: /^Spent and Income:/ })).toBeVisible();
   initial.unmount();
   render(<FinanceApp />);
-  expect(await screen.findByRole("img", { name: /^Spent and Income:/ })).toBeVisible();
+  expect(await screen.findByRole("group", { name: /^Spent and Income:/ })).toBeVisible();
   const restored = await openAnalyticsSettings();
   expect(restored.getByRole("checkbox", { name: "Combine Spent and Income" })).toBeChecked();
   await userEvent.selectOptions(restored.getByRole("combobox", { name: "Spent chart" }), "Area");
@@ -138,7 +138,7 @@ it("applies Analytics chart preferences immediately and restores them after remo
   await userEvent.click(restored.getByRole("button", { name: "Close settings" }));
   expect(screen.getByRole("img", { name: /^Spending:/ })).toBeVisible();
   expect(screen.getByRole("img", { name: /^Income:/ })).toBeVisible();
-  expect(screen.queryByRole("img", { name: /^Spent and Income:/ })).toBeNull();
+  expect(screen.queryByRole("group", { name: /^Spent and Income:/ })).toBeNull();
 });
 
 it.each([

@@ -9,6 +9,7 @@ import { CategoryIcon } from "./CategoryIcon";
 import { AnalyticsIcon } from "./AnalyticsIcon";
 import { AnalyticsLineChart } from "./AnalyticsLineChart";
 import { defaultAnalyticsPreferences, type AnalyticsPreferences } from "./AnalyticsSettings";
+import { GroupedSummaryBars } from "./GroupedSummaryBars";
 import { formatMoney } from "../accounts/money";
 import type { Period } from "./PeriodControls";
 import type { OverviewData } from "./Overview";
@@ -863,8 +864,8 @@ function SummaryPlot({
     end: row.month || row.date,
   }));
   const grouped = field === "grouped";
-  const bars = grouped || field === "expense" || field === "income";
-  const fields = field === "grouped" ? ["expense", "income"] as const : [field];
+  const bars = field === "expense" || field === "income";
+  const fields = grouped ? ["expense", "income"] as const : [field];
   const byStart = new Map(matching.map((row) => [row.month || row.date, row]));
   const slots = calendar.map((bucket) => ({
     bucket,
@@ -872,7 +873,9 @@ function SummaryPlot({
       const cents = byStart.get(bucket.start)?.[key];
       if (bucket.start > today || cents === undefined) return undefined;
       try {
-        return { formatted: formatMoney(cents, currency), value: BigInt(cents) };
+        const value = BigInt(cents);
+        if (grouped && value < 0n) return undefined;
+        return { formatted: formatMoney(cents, currency), value };
       } catch {
         return undefined;
       }
@@ -886,8 +889,7 @@ function SummaryPlot({
     ? 85 : 85 - Number(((value - low) * 7500n) / (high - low)) / 100;
   const baseline = bars ? y(0n) : 85;
   const x = (index: number) => ((index + 0.5) * 500) / Math.max(1, calendar.length);
-  const barWidth = Math.min(18, 320 / Math.max(1, calendar.length)) / fields.length;
-  const barGap = grouped ? barWidth / 4 : 0;
+  const barWidth = Math.min(18, 320 / Math.max(1, calendar.length));
   const monthly = calendar.some((bucket) =>
     Date.parse(bucket.end) - Date.parse(bucket.start) >= 20 * 86400000);
   const yearly = calendar.some((bucket) =>
@@ -903,7 +905,7 @@ function SummaryPlot({
   const ticks = new Set(Array.from({ length: tickCount }, (_, i) =>
     tickCount === 1 ? 0 : Math.round((i * (calendar.length - 1)) / (tickCount - 1))));
   const segments: string[][] = [];
-  if (!bars) slots.forEach(({ amounts: [amount] }, index) => {
+  if (!grouped && !bars) slots.forEach(({ amounts: [amount] }, index) => {
     if (!amount) return;
     if (!slots[index - 1]?.amounts[0]) segments.push([]);
     segments[segments.length - 1].push(`${x(index)},${y(amount.value)}`);
@@ -917,9 +919,10 @@ function SummaryPlot({
   }[field];
   if (!calendar.length) return <small>No chart history yet.</small>;
   return (
-    <div className="summary-plot" role="img"
+    <div className="summary-plot" role={grouped ? "group" : "img"}
       aria-label={`${chartName}: ${rangeLabel(calendar[0].start, calendar[calendar.length - 1].end)}`}>
       <div className="summary-canvas">
+      {grouped ? <GroupedSummaryBars slots={slots} currency={currency} today={today} /> : <>
       <svg viewBox="0 0 500 100" preserveAspectRatio="none" aria-hidden="true">
         {!bars && (
           <>
@@ -938,24 +941,20 @@ function SummaryPlot({
           </>
         )}
         <line x1="0" x2="500" y1={baseline} y2={baseline} className="summary-baseline" />
-        {bars ? slots.flatMap(({ bucket, amounts }, index) =>
-          amounts.map((amount, seriesIndex) => {
-            if (!amount) return null;
-            const key = fields[seriesIndex];
-            const income = key === "income";
-            const offset = (seriesIndex - (fields.length - 1) / 2) * (barWidth + barGap);
-            const height = Math.max(1, Math.abs(baseline - y(amount.value)));
-            return (
-              <rect key={`${bucket.start}:${key}`}
-                x={x(index) + offset - barWidth / 2}
-                y={amount.value > 0n ? baseline - height : baseline}
-                width={barWidth} height={height}
-                rx="2" fill={income ? "var(--income-chart)" : "var(--expense)"}>
-                <title>{rangeLabel(bucket.start, bucket.end)} {income ? "Income" : "Spent"}: {amount.formatted}</title>
-              </rect>
-            );
-          })
-        ) : segments.map((segment, index) => (
+        {bars ? slots.map(({ bucket, amounts: [amount] }, index) => {
+          if (!amount) return null;
+          const income = field === "income";
+          const height = Math.max(1, Math.abs(baseline - y(amount.value)));
+          return (
+            <rect key={bucket.start}
+              x={x(index) - barWidth / 2}
+              y={amount.value > 0n ? baseline - height : baseline}
+              width={barWidth} height={height}
+              rx="2" fill={income ? "var(--income-chart)" : "var(--expense)"}>
+              <title>{rangeLabel(bucket.start, bucket.end)} {income ? "Income" : "Spent"}: {amount.formatted}</title>
+            </rect>
+          );
+        }) : segments.map((segment, index) => (
           <polyline key={index} points={segment.join(" ")} stroke="currentColor"
             fill="none" strokeWidth="2" vectorEffect="non-scaling-stroke" />
         ))}
@@ -965,6 +964,7 @@ function SummaryPlot({
           style={{ left: `${x(index) / 5}%`, top: `${y(amount.value)}%` }}
           title={`${rangeLabel(bucket.start, bucket.end)}: ${amount.formatted}`} />
       ))}
+      </>}
       </div>
       <div className="summary-axis" aria-hidden="true"
         style={{ gridTemplateColumns: `repeat(${calendar.length}, minmax(0, 1fr))` }}>
