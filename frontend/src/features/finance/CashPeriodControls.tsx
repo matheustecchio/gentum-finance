@@ -26,7 +26,7 @@ export function CashPeriodControls({
   calendar,
 }: {
   label?: string;
-  calendar?: ReactNode;
+  calendar?: (closeMenu: () => void) => ReactNode;
   period: Period;
   custom: DateRange;
   today: string;
@@ -69,7 +69,7 @@ export function CashPeriodControls({
         }
       }}
     >
-      {calendar ?? <div
+      {calendar ? calendar(() => setMenu(false)) : <div
         className="cash-segments"
         role="group"
         aria-label={`${label} period`}

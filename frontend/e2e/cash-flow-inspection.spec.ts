@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 for (const width of [1280, 390]) {
   test(`Calendar selection, exact amounts and retry at ${width}px`, async ({
     page,
@@ -6,15 +6,25 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.clock.install({ time: new Date("2026-10-21T12:00:00Z") });
     let fail = false;
+    let delayedAnchor: string | undefined;
+    let finishReport: (() => void) | undefined;
+    const releaseReport = () => {
+      finishReport?.();
+      delayedAnchor = undefined;
+      finishReport = undefined;
+    };
     await page.route("**/auth/status", (r) =>
       r.fulfill({
         json: { setupRequired: false, unlocked: true, pinEnabled: false },
       }),
     );
-    await page.route("**/graphql", (r) => {
+    await page.route("**/graphql", async (r) => {
       const body = r.request().postDataJSON();
       if (body.query.includes("cashFlowPage(")) {
         const { period, anchor } = body.variables;
+        if (anchor === delayedAnchor) {
+          await new Promise<void>(resolve => { finishReport = resolve; });
+        }
         if (period !== "week") {
           const end = period === "year"
             ? `${anchor.slice(0, 4)}-12-31`
@@ -96,6 +106,22 @@ for (const width of [1280, 390]) {
     await page.goto("/");
     const calendar = page.getByRole("group", { name: "Cash flow calendar" });
     const calendarButton = (name: string) => calendar.getByRole("button", { name, exact: true });
+    const more = page.getByRole("button", { name: "More cash flow periods" });
+    const selectWeek = async () => {
+      await more.click();
+      await page.getByRole("button", { name: "Week", exact: true }).click();
+    };
+    const checkPendingShortcut = async (button: Locator, bounds: Awaited<ReturnType<Locator["boundingBox"]>>) => {
+      try {
+        await expect.poll(() => !!finishReport).toBe(true);
+        await expect(page.getByText("Loading analytics…")).toBeVisible();
+        expect(await button.boundingBox()).toEqual(bounds);
+        await expect(button).toBeFocused();
+        await expect(more).toHaveAttribute("aria-expanded", "false");
+      } finally {
+        releaseReport();
+      }
+    };
     await expect(calendarButton("Sep")).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText(/1\s*[–-]\s*30 Sept? 2026/)).toBeVisible();
     await expect(calendarButton("Oct")).toBeEnabled();
@@ -104,10 +130,17 @@ for (const width of [1280, 390]) {
     await calendarButton("Previous year").click();
     await expect(calendarButton("2025")).toBeVisible();
     await expect(calendarButton("Sep")).toHaveAttribute("aria-pressed", "true");
-    await calendarButton("Dec").press("Enter");
-    await expect(calendarButton("Dec")).toBeFocused();
+    await expect(page.getByText(/1\s*[–-]\s*30 Sept? 2025/)).toBeVisible();
+    await more.click();
+    const dec = calendarButton("Dec");
+    const dashboardBounds = await dec.boundingBox();
+    delayedAnchor = "2025-12-01";
+    await dec.press("Enter");
+    await checkPendingShortcut(dec, dashboardBounds);
     await expect(calendarButton("Dec")).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText(/1\s*[–-]\s*31 Dec 2025/)).toBeVisible();
+    await expect(dec).toBeFocused();
+    expect(await dec.boundingBox()).toEqual(dashboardBounds);
     await calendarButton("Next year").click();
     await expect(calendarButton("2026")).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText(/1 Jan.*31 Dec 2026/)).toBeVisible();
@@ -121,10 +154,20 @@ for (const width of [1280, 390]) {
     if (width === 1280) expect(rowCount).toBe(1);
     else expect(rowCount).toBeGreaterThan(1);
     expect(buttonBounds.every(({ left, right }) => left >= 0 && right <= width)).toBe(true);
-    await page.getByRole("button", { name: "More cash flow periods" }).click();
-    await page.getByRole("button", { name: "Week", exact: true }).click();
+    await selectWeek();
     await page.getByRole("button", { name: /Net cash flow · EUR/ }).click();
     const income = page.getByRole("button", { name: /19 Oct 2026 Income/ });
+    await expect(income).toBeVisible();
+    await more.click();
+    const sep = calendarButton("Sep");
+    await sep.scrollIntoViewIfNeeded();
+    const detailBounds = await sep.boundingBox();
+    delayedAnchor = "2026-09-01";
+    await sep.click();
+    await checkPendingShortcut(sep, detailBounds);
+    await expect(page.locator(".cash-period-range")).toContainText(/1\s*[–-]\s*30 Sept? 2026/);
+    await expect(sep).toBeFocused();
+    await selectWeek();
     await income.focus();
     await expect(page.getByRole("tooltip")).toHaveText(
       "€90,071,992,547,409.93",

@@ -482,9 +482,10 @@ button.money-see-all { width: 100%; margin-top: 22px; padding: 10px; background:
 @media (prefers-reduced-motion: reduce) { .cash-calendar-page { animation: none; } .cash-segment-indicator { transition: none; } }
 .analytics-dashboard, .analytics-detail, .analytics-wealth-detail { color: var(--text); background: var(--surface); padding: clamp(16px,3vw,32px); border-radius: 10px; margin: 20px 0; }
 .analytics-dashboard h2, .analytics-dashboard h3, .analytics-detail h2, .analytics-detail h3, .analytics-transactions h3 { color: inherit; }
-.analytics-dashboard-header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.analytics-dashboard-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .analytics-dashboard-header h2 { font-size: 1.65rem; font-weight: 500; }
-.analytics-dashboard-header > span { color: var(--accent); }
+.analytics-dashboard-header > span { flex: 0 0 min(16rem, 100%); min-height: 1lh; color: var(--accent); }
+.analytics-pending-status { position: absolute; }
 .analytics-summary-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 16px 0; }
 button.analytics-summary-card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; width: 100%; min-width: 0; padding: 22px; border: 1px solid var(--border); background: var(--surface-raised); color: var(--text); border-radius: 8px; text-align: left; }
 .analytics-summary-card > span, .analytics-summary-card > small { color: var(--muted); }
