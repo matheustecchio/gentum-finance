@@ -342,6 +342,86 @@ it("opens Spent and Income, switches chart styles and returns to the dashboard",
     await screen.findByRole("button", { name: /Spent · EUR/ }),
   ).toBeVisible();
 });
+
+it("uses individual daily expense and income in separate bars and restores cumulative Area", async () => {
+  const data = page();
+  data.trendFlows[0] = {
+    ...data.trendFlows[0], expense: "200", income: "100", cumulativeExpense: "500",
+  };
+  vi.stubGlobal("fetch", async () => Response.json({ data: { cashFlowPage: data } }));
+  const view = render(<Analytics snapshot={snapshot}
+    preferences={{ spentChart: "bars", combineSpentAndIncome: false }} />);
+  const spent = await screen.findByRole("img", { name: /^Spent:.*19 Oct/ });
+  const income = screen.getByRole("img", { name: /^Income:.*19 Oct/ });
+  expect(spent.querySelector("rect title")).toHaveTextContent(/Spent.*€2\.00/);
+  expect(income.querySelector("rect title")).toHaveTextContent(/Income.*€1\.00/);
+  view.rerender(<Analytics snapshot={snapshot}
+    preferences={{ spentChart: "area", combineSpentAndIncome: true }} />);
+  expect(screen.getByRole("img", { name: /^Spending:/ }).querySelector(".summary-point"))
+    .toHaveAttribute("title", expect.stringContaining("€5.00"));
+  expect(screen.getByRole("img", { name: /^Income:/ })).toBeVisible();
+});
+
+it("compares monthly bars on one scale per currency, leaves gaps and opens both metric details", async () => {
+  const data = page();
+  const yearly = {
+    ...data,
+    start: "2026-01-01",
+    end: "2026-12-31",
+    grouping: "month",
+    trendBuckets: Array.from({ length: 12 }, (_, i) => ({
+      start: `2026-${String(i + 1).padStart(2, "0")}-01`,
+      end: new Date(Date.UTC(2026, i + 1, 0)).toISOString().slice(0, 10),
+    })),
+    trendFlows: [
+      { month: "2026-01-01", currency: "EUR", expense: "9007199254740993", income: "18014398509481986", cumulativeExpense: "9007199254740993" },
+      { month: "2026-03-01", currency: "EUR", expense: "0", cumulativeExpense: "9007199254740993" },
+      { month: "2026-11-01", currency: "EUR", expense: "100", income: "300", cumulativeExpense: "9007199254741093" },
+      { month: "2026-01-01", currency: "USD", expense: "25", income: "50", cumulativeExpense: "25" },
+    ],
+    totals: [
+      { currency: "EUR", expense: "9007199254740993", income: "18014398509481986", net: "9007199254740993" },
+      { currency: "USD", expense: "25", income: "50", net: "25" },
+    ],
+  };
+  vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+    const { variables } = JSON.parse(String(init?.body));
+    return Response.json({ data: { cashFlowPage: variables.period === "year" ? yearly : data } });
+  });
+  render(<Analytics snapshot={snapshot}
+    preferences={{ spentChart: "bars", combineSpentAndIncome: true }} />);
+  await screen.findByRole("img", { name: /^Spent and Income:/ });
+  fireEvent.click(screen.getByRole("button", { name: "Year" }));
+  const [eur, usd] = await screen.findAllByRole("img", { name: /^Spent and Income:.*Jan.*Dec/ });
+  const [spent, income, zero] = eur.querySelectorAll("rect");
+  expect(eur.querySelectorAll("rect")).toHaveLength(3);
+  expect(usd.querySelectorAll("rect")).toHaveLength(2);
+  expect(usd.querySelectorAll("rect")[1].getAttribute("height")).toBe("75");
+  expect(spent.textContent).toMatch(/Jan.*Spent.*€90,071,992,547,409\.93/);
+  expect(income.textContent).toMatch(/Jan.*Income.*€180,143,985,094,819\.86/);
+  expect(zero.textContent).toMatch(/Mar.*Spent.*€0\.00/);
+  expect(zero.getAttribute("y")).toBe("85");
+  expect(eur.querySelectorAll(".summary-axis span")).toHaveLength(12);
+  expect(eur.querySelectorAll(".summary-axis .is-future")).toHaveLength(2);
+  expect(spent.getAttribute("fill")).not.toBe(income.getAttribute("fill"));
+  const height = (bar: Element) => Number(bar.getAttribute("height"));
+  const bottom = (bar: Element) => Number(bar.getAttribute("y")) + height(bar);
+  expect(height(income)).toBeCloseTo(height(spent) * 2);
+  expect(bottom(income)).toBe(bottom(spent));
+  expect(Number(spent.getAttribute("x")) + Number(spent.getAttribute("width")))
+    .toBeLessThanOrEqual(Number(income.getAttribute("x")));
+
+  const spentDetails = screen.getByRole("button", { name: /Spent · EUR/ });
+  expect(spentDetails).toHaveTextContent("€90,071,992,547,409.93");
+  fireEvent.click(spentDetails);
+  expect(screen.getByRole("heading", { name: "Spent" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Back to Analytics" }));
+  const incomeDetails = screen.getByRole("button", { name: /Income · EUR/ });
+  expect(incomeDetails).toHaveTextContent("€180,143,985,094,819.86");
+  fireEvent.click(incomeDetails);
+  expect(screen.getByRole("heading", { name: "Income" })).toBeVisible();
+});
+
 it("navigates whole periods by keyboard and keeps future navigation disabled", async () => {
   const fetcher = fixture();
   vi.stubGlobal("fetch", fetcher);

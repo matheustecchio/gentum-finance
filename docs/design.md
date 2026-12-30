@@ -44,6 +44,8 @@ For release review, compare the installed executable and the .deb desktop entry'
 
 Analytics is the initial navigation destination. It uses the available main-column width without an additional outer panel. The existing cards still open their detailed charts and transaction views.
 
+Settings → Analytics lets users choose an Area or Bars chart for Spent. Area is the default and shows cumulative spending. Bars shows spending for each trend bucket, with daily buckets for a month and monthly buckets for a calendar year. In Bars mode, Combine Spent and Income is off by default. Turning it on places adjacent rose and green bars on one shared scale per currency, with both totals and detail buttons above the chart. These preferences apply immediately and are stored on the device.
+
 Income and spending previews use the API's ordered trend buckets. Labels identify the dates or months without opening a detail view. The six-month view labels all six calendar months, including future months, without plotting future values. Summary cards stack below 380 px so month labels stay readable. Missing or unsupported amounts leave a gap rather than inventing a value. Native point and bar tooltips show exact supported amounts.
 
 The Total Wealth preview labels its own history dates, independently of the cash-flow period selector. It has extra space above it. The current amount remains independent of the selected cash-flow range.

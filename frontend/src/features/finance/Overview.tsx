@@ -1,6 +1,7 @@
 import { AnalyticsIcon } from "./AnalyticsIcon";
 import { CategoryRanking } from "./CategoryRanking";
 import { Analytics } from "./Analytics";
+import type { AnalyticsPreferences } from "./AnalyticsSettings";
 import { FlowTooltip, type FlowSelection } from "./FlowTooltip";
 import { WealthCalendarPanel } from "./WealthCalendarPanel";
 import { WealthHistoryPanel } from "./WealthHistoryPanel";
@@ -300,9 +301,11 @@ export function CategoryChart({
 export function OverviewCharts({
   snapshot,
   month, onManage, onInspect,
+  preferences,
 }: {
   snapshot: Snapshot;
   month: string; onInspect?: (start: string, end: string, categoryId: string) => void; onManage?: () => void;
+  preferences?: AnalyticsPreferences;
 }) {
   const [wealthOpen, setWealthOpen] = useState(false);
   const currentMonth = useCurrentMonth();
@@ -344,7 +347,7 @@ export function OverviewCharts({
         </p>
       )}
       {wealthOpen && <div className="analytics-wealth-detail"><button className="analytics-return" onClick={()=>setWealthOpen(false)}>← Back to Analytics</button>{data && <WealthCard data={data} calendar />}</div>}
-      <div hidden={wealthOpen}><Analytics onInspect={onInspect} snapshot={snapshot} month={flowMonth} overview={data} onManage={onManage} onWealth={()=>setWealthOpen(true)} /></div>
+      <div hidden={wealthOpen}><Analytics onInspect={onInspect} snapshot={snapshot} month={flowMonth} overview={data} onManage={onManage} onWealth={()=>setWealthOpen(true)} preferences={preferences} /></div>
     </>
   );
 }
