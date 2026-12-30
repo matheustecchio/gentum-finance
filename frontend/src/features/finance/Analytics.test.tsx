@@ -166,6 +166,103 @@ it("uses Dublin dates, readable labels and custom ranges beyond five years", () 
   expect(validRange("2016-01-01", "2026-10-21", "2026-10-21")).toBe(true);
 });
 
+it.each([
+  ["2026-06-30T23:30:00Z", "2026-06-01", "Jun"],
+  ["2026-01-01T00:00:00Z", "2025-12-01", "Dec"],
+])("opens on the previous Dublin calendar month at %s", async (now, anchor, month) => {
+  vi.setSystemTime(new Date(now));
+  const fetcher = fixture();
+  vi.stubGlobal("fetch", fetcher);
+  render(<Analytics snapshot={snapshot} />);
+
+  await screen.findByRole("button", { name: /Net cash flow · EUR/ });
+  expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body)).variables)
+    .toMatchObject({ period: "month", anchor });
+  const calendar = screen.getByRole("group", { name: "Cash flow calendar" });
+  expect(within(calendar).getByRole("button", { name: anchor.slice(0, 4) })).toBeVisible();
+  expect(within(calendar).getByRole("button", { name: month })).toHaveAttribute("aria-pressed", "true");
+});
+
+it("keeps the selected month across years and uses the annual report when that month is in the future", async () => {
+  const fetcher = vi.fn(async (_url: string, init?: RequestInit) => {
+    const { anchor } = JSON.parse(String(init?.body)).variables;
+    return Response.json({ data: { cashFlowPage: {
+      ...page(), start: anchor, end: anchor === "2025-12-01" ? "2025-12-31" : anchor,
+      flows: [], totals: [], incoming: [], outgoing: [], trendFlows: [],
+    } } });
+  });
+  vi.stubGlobal("fetch", fetcher);
+  render(<Analytics snapshot={snapshot} />);
+  const calendar = within(screen.getByRole("group", { name: "Cash flow calendar" }));
+  const button = (name: string) => calendar.getByRole("button", { name });
+  const expectRequest = (period: string, anchor: string) =>
+    expect(JSON.parse(String(fetcher.mock.calls.at(-1)?.[1]?.body)).variables)
+      .toMatchObject({ period, anchor });
+
+  expect(button("Next year")).toBeDisabled();
+  expect(button("Nov")).toBeDisabled();
+  expect(button("Oct")).toBeEnabled();
+  fireEvent.click(button("Oct"));
+  expectRequest("month", "2026-10-01");
+  fireEvent.click(button("Previous year"));
+  expectRequest("month", "2025-10-01");
+  expect(button("Oct")).toHaveAttribute("aria-pressed", "true");
+  expect(button("Dec")).toBeEnabled();
+  fireEvent.click(button("Dec"));
+  expectRequest("month", "2025-12-01");
+  expect(await screen.findByText(/1\s*[–-]\s*31 Dec 2025/)).toBeVisible();
+  expect(screen.getByText("No expenses in this period.")).toBeVisible();
+
+  fireEvent.click(button("Next year"));
+  expectRequest("year", "2026-01-01");
+  expect(button("2026")).toHaveAttribute("aria-pressed", "true");
+  expect(button("Dec")).toBeDisabled();
+  fireEvent.click(button("Previous year"));
+  expectRequest("year", "2025-01-01");
+  fireEvent.click(button("Jan"));
+  expectRequest("month", "2025-01-01");
+  expect(button("Jan")).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(button("2025"));
+  expectRequest("year", "2025-01-01");
+  expect(button("2025")).toHaveAttribute("aria-pressed", "true");
+  expect(button("Jan")).toHaveAttribute("aria-pressed", "false");
+  await screen.findByText("No expenses in this period.");
+});
+
+it("stops at the earliest supported year", async () => {
+  vi.setSystemTime(new Date("1900-01-15T12:00:00Z"));
+  const fetcher = fixture();
+  vi.stubGlobal("fetch", fetcher);
+  render(<Analytics snapshot={snapshot} />);
+  await screen.findByRole("button", { name: /Net cash flow · EUR/ });
+
+  expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body)).variables)
+    .toMatchObject({ period: "month", anchor: "1900-01-01" });
+  expect(screen.getByRole("button", { name: "1900" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Previous year" })).toBeDisabled();
+});
+
+it("keeps the detail report open and clears the bucket and transaction page on a calendar jump", async () => {
+  const fetcher = vi.fn(async (_url: string, init?: RequestInit) => {
+    const { selected } = JSON.parse(String(init?.body)).variables;
+    return Response.json({ data: { cashFlowPage: { ...page(selected), nextOffset: 50 } } });
+  });
+  vi.stubGlobal("fetch", fetcher);
+  render(<Analytics snapshot={snapshot} />);
+  await openCash();
+  fireEvent.click(screen.getByRole("button", { name: /19 Oct 2026 Income/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Open Salary transactions" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Older transactions" }));
+  expect(await screen.findByRole("button", { name: "Newer transactions" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Oct" }));
+
+  expect(JSON.parse(String(fetcher.mock.calls.at(-1)?.[1]?.body)).variables)
+    .toMatchObject({ period: "month", anchor: "2026-10-01", selected: "", offset: 0, categoryId: "salary" });
+  expect(await screen.findByRole("heading", { name: "Transactions" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Show full period" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Newer transactions" })).toBeNull();
+});
+
 it("opens the financial dashboard and exposes separate income and expense bars with exact amounts", async () => {
   vi.stubGlobal("fetch", fixture());
   render(<Analytics snapshot={snapshot} />);
@@ -230,13 +327,14 @@ it("changes calendar presets and saves Monday or Sunday week starts", async () =
   vi.stubGlobal("fetch", fetcher);
   render(<Analytics snapshot={snapshot} />);
   await openCash();
-  for (const label of ["Week", "Month", "Semester", "Year"]) {
+  const more = screen.getByRole("button", { name: "More cash flow periods" });
+  for (const [label, period] of [["Week", "week"], ["Semester", "halfYear"], ["5 years", "fiveYears"], ["All", "all"]]) {
+    fireEvent.click(more);
     fireEvent.click(screen.getByRole("button", { name: label }));
     await screen.findByRole("heading", { name: "Money In" });
+    expect(JSON.parse(String(fetcher.mock.calls.at(-1)?.[1]?.body)).variables.period).toBe(period);
   }
-  fireEvent.click(
-    screen.getByRole("button", { name: "More cash flow periods" }),
-  );
+  fireEvent.click(more);
   fireEvent.change(screen.getByLabelText("Week starts on"), {
     target: { value: "0" },
   });
@@ -250,6 +348,8 @@ it("changes calendar presets and saves Monday or Sunday week starts", async () =
   );
   fireEvent.click(screen.getByRole("button", { name: "Quarter" }));
   await screen.findByRole("heading", { name: "Money In" });
+  expect(JSON.parse(String(fetcher.mock.calls.at(-1)?.[1]?.body)).variables)
+    .toMatchObject({ period: "quarter", weekStart: 0 });
   expect(screen.queryByRole("button", { name: "4 months" })).toBeNull();
 });
 it("opens Custom in a modal and restores focus without requesting on cancel", async () => {
@@ -272,13 +372,20 @@ it("opens Custom in a modal and restores focus without requesting on cancel", as
   fireEvent.change(screen.getByLabelText("Start date"), {
     target: { value: "2016-01-01" },
   });
+  fireEvent.change(screen.getByLabelText("End date"), {
+    target: { value: "2017-05-04" },
+  });
   fireEvent.click(screen.getByRole("button", { name: "Apply" }));
   await waitFor(() =>
     expect(
       JSON.parse(String(fetcher.mock.calls.at(-1)?.[1]?.body)).variables,
-    ).toMatchObject({ period: "custom", start: "2016-01-01" }),
+    ).toMatchObject({ period: "custom", start: "2016-01-01", end: "2017-05-04" }),
   );
   expect(more).toHaveFocus();
+  expect(screen.getByRole("button", { name: "2017" })).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(screen.getByRole("button", { name: "Jun" }));
+  expect(JSON.parse(String(fetcher.mock.calls.at(-1)?.[1]?.body)).variables)
+    .toMatchObject({ period: "month", anchor: "2017-06-01" });
 });
 it("ignores a stale page and retries the current calendar filter", async () => {
   let resolve: ((value: Response) => void) | undefined;
@@ -294,7 +401,7 @@ it("ignores a stale page and retries the current calendar filter", async () => {
   });
   vi.stubGlobal("fetch", fetcher);
   render(<Analytics snapshot={snapshot} />);
-  fireEvent.click(screen.getByRole("button", { name: "Year" }));
+  fireEvent.click(screen.getByRole("button", { name: "2026" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Offline");
   await act(async () => {
     resolve?.(
@@ -319,7 +426,7 @@ it("ignores a stale page and retries the current calendar filter", async () => {
   expect(
     await screen.findByRole("button", { name: /Net cash flow · EUR/ }),
   ).toBeVisible();
-  expect(screen.getByRole("button", { name: "Year" })).toHaveAttribute(
+  expect(screen.getByRole("button", { name: "2026" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -343,7 +450,6 @@ it("opens Spent and Income, switches chart styles and returns to the dashboard",
     await screen.findByRole("button", { name: /Spent · EUR/ }),
   ).toBeVisible();
 });
-
 it("uses individual daily expense and income in separate bars and restores cumulative Area", async () => {
   const data = page();
   data.trendFlows[0] = {
@@ -392,7 +498,10 @@ it("compares monthly bars on one scale per currency, leaves gaps and opens both 
   render(<Analytics snapshot={snapshot}
     preferences={{ spentChart: "bars", combineSpentAndIncome: true }} />);
   await screen.findByRole("group", { name: /^Spent and Income:/ });
-  fireEvent.click(screen.getByRole("button", { name: "Year" }));
+  const calendar = within(screen.getByRole("group", { name: "Cash flow calendar" }));
+  const year = calendar.getByRole("button", { name: "2026", exact: true });
+  fireEvent.click(year);
+  expect(year).toHaveAttribute("aria-pressed", "true");
   const [eur, usd] = await screen.findAllByRole("group", { name: /^Spent and Income:.*Jan.*Dec/ });
   const eurBars = eur.querySelectorAll(".summary-grouped-bar");
   const usdBars = usd.querySelectorAll(".summary-grouped-bar");
@@ -488,21 +597,52 @@ it("inspects both exact amounts by keyboard and exposes a date-by-date table", a
   expect(within(table).queryByRole("row", { name: /22 Oct 2026/ })).toBeNull();
 });
 
-it("navigates whole periods by keyboard and keeps future navigation disabled", async () => {
-  const fetcher = fixture();
+it("pages calendar months by keyboard across December and January", async () => {
+  vi.setSystemTime(new Date("2026-01-21T12:00:00Z"));
+  const december = { start: "2025-12-01", end: "2025-12-31", previous: "2025-11-30", next: "2026-01-01" };
+  const reports = {
+    "2025-11-30": { start: "2025-11-01", end: "2025-11-30", previous: "2025-10-31", next: "2025-12-01" },
+    "2025-12-01": december,
+    "2025-12-31": december,
+    "2026-01-01": { start: "2026-01-01", end: "2026-01-31", previous: "2025-12-31", next: "" },
+  };
+  const fetcher = vi.fn(async (_url: string, init?: RequestInit) => {
+    const { anchor } = JSON.parse(String(init?.body)).variables;
+    const report = reports[anchor as keyof typeof reports];
+    return Response.json({ data: { cashFlowPage: {
+      ...page(), ...report, today: "2026-01-21", grouping: "month",
+      selectedStart: report.start, selectedEnd: report.end, buckets: [{ start: report.start, end: report.end }],
+      flows: [], totals: [], incoming: [], outgoing: [], trendFlows: [], trendBuckets: [],
+    } } });
+  });
   vi.stubGlobal("fetch", fetcher);
   render(<Analytics snapshot={snapshot} />);
   await openCash();
-  expect(screen.getByRole("button", { name: "Next period" })).toBeDisabled();
-  fireEvent.keyDown(
-    screen.getByRole("group", { name: "Cash flow period navigation" }),
-    { key: "ArrowLeft" },
-  );
-  await waitFor(() =>
-    expect(
-      JSON.parse(String(fetcher.mock.calls.at(-1)?.[1]?.body)).variables.anchor,
-    ).toBe("2026-10-18"),
-  );
+  const viewport = screen.getByRole("group", { name: "Cash flow period navigation" });
+  const calendar = within(screen.getByRole("group", { name: "Cash flow calendar" }));
+  const month = (name: string) => calendar.getByRole("button", { name });
+  const next = () => screen.getByRole("button", { name: "Next period" });
+  expect(month("Dec")).toHaveAttribute("aria-pressed", "true");
+  expect(next()).toBeEnabled();
+  viewport.focus();
+  const navigate = async (key: string, anchor: string, label: string) => {
+    fireEvent.keyDown(viewport, { key });
+    await screen.findByRole("button", { name: "Next period" });
+    expect(viewport).toHaveFocus();
+    expect(JSON.parse(String(fetcher.mock.calls.at(-1)?.[1]?.body)).variables)
+      .toMatchObject({ period: "month", anchor });
+    expect(month(label)).toHaveAttribute("aria-pressed", "true");
+    expect(month(anchor.slice(0, 4))).toBeVisible();
+  };
+  await navigate("ArrowLeft", "2025-11-30", "Nov");
+  await navigate("ArrowRight", "2025-12-01", "Dec");
+  await navigate("ArrowRight", "2026-01-01", "Jan");
+  expect(next()).toBeDisabled();
+  expect(month("Feb")).toBeDisabled();
+  fireEvent.keyDown(viewport, { key: "ArrowRight" });
+  expect(fetcher).toHaveBeenCalledTimes(4);
+  await navigate("ArrowLeft", "2025-12-31", "Dec");
+  expect(next()).toBeEnabled();
 });
 it("shows exact category counts, percentages and all categories on demand", async () => {
   const data = page();
@@ -576,6 +716,7 @@ it("labels every semester month, keeps missing months in place and leaves future
     wealth: [{ date: "2026-10-01", amount: "100" }, { date: "2026-10-21", amount: "400" }],
   }} />);
   await screen.findByRole("button", { name: /Income · EUR/ });
+  fireEvent.click(screen.getByRole("button", { name: "More cash flow periods" }));
   fireEvent.click(screen.getByRole("button", { name: "Semester" }));
   const incomeChart = await screen.findByRole("img", { name: /Income:.*Jul.*Dec/ });
   expect([...incomeChart.querySelectorAll(".summary-axis span")].map((node) => node.textContent))
