@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CustomDates, type DateRange, type Period } from "./PeriodControls";
 const primary = [
   ["week", "1W", "Week"],
@@ -6,6 +6,14 @@ const primary = [
   ["halfYear", "6M", "Semester"],
   ["year", "1Y", "Year"],
 ] as const;
+const advanced = [
+  ["week", "Week"],
+  ["quarter", "Quarter"],
+  ["halfYear", "Semester"],
+  ["fiveYears", "5 years"],
+  ["all", "All"],
+] as const;
+
 export function CashPeriodControls({
   period,
   custom,
@@ -15,8 +23,10 @@ export function CashPeriodControls({
   onCustom,
   onWeekStart,
   label = "Cash flow",
+  calendar,
 }: {
   label?: string;
+  calendar?: ReactNode;
   period: Period;
   custom: DateRange;
   today: string;
@@ -43,9 +53,13 @@ export function CashPeriodControls({
     return () => document.removeEventListener("pointerdown", outside);
   }, [menu]);
   const selected = primary.findIndex(([value]) => value === period);
+  const menuSelected = calendar ? period !== "month" && period !== "year" : selected < 0;
+  const menuOptions = advanced.filter(([value]) =>
+    calendar || !primary.some(([preset]) => preset === value),
+  );
   return (
     <div
-      className="cash-period-controls"
+      className={calendar ? "cash-period-controls analytics-calendar-controls" : "cash-period-controls"}
       ref={root}
       onKeyDown={(e) => {
         if (e.key === "Escape" && menu) {
@@ -55,7 +69,7 @@ export function CashPeriodControls({
         }
       }}
     >
-      <div
+      {calendar ?? <div
         className="cash-segments"
         role="group"
         aria-label={`${label} period`}
@@ -81,10 +95,10 @@ export function CashPeriodControls({
             {label}
           </button>
         ))}
-      </div>
+      </div>}
       <button
         ref={trigger}
-        className={`cash-more ${selected < 0 ? "is-active" : ""}`}
+        className={`cash-more ${menuSelected ? "is-active" : ""}`}
         aria-label={`More ${label.toLowerCase()} periods`}
         aria-expanded={menu}
         onClick={() => setMenu((v) => !v)}
@@ -97,19 +111,14 @@ export function CashPeriodControls({
           role="group"
           aria-label={`Additional ${label.toLowerCase()} periods`}
         >
-          {(
-            [
-              ["quarter", "Quarter"],
-              ["fiveYears", "5 years"],
-              ["all", "All"],
-            ] as const
-          ).map(([value, label]) => (
+          {menuOptions.map(([value, label]) => (
             <button
               key={value}
               aria-pressed={period === value}
               onClick={() => {
                 onPeriod(value);
                 setMenu(false);
+                if (calendar) trigger.current?.focus();
               }}
             >
               {label}

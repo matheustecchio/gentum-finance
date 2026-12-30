@@ -13,7 +13,19 @@ for (const width of [1280, 390]) {
     );
     await page.route("**/graphql", (r) => {
       const body = r.request().postDataJSON();
-      if (body.query.includes("cashFlowPage("))
+      if (body.query.includes("cashFlowPage(")) {
+        const { period, anchor } = body.variables;
+        if (period !== "week") {
+          const end = period === "year"
+            ? `${anchor.slice(0, 4)}-12-31`
+            : new Date(Date.UTC(Number(anchor.slice(0, 4)), Number(anchor.slice(5, 7)), 0)).toISOString().slice(0, 10);
+          return r.fulfill({ json: { data: { cashFlowPage: {
+            start: anchor, end, today: "2026-10-21", grouping: "month",
+            previous: "", next: "", selectedStart: anchor, selectedEnd: end,
+            buckets: [], flows: [], totals: [], incoming: [], outgoing: [],
+            entries: [], trendBuckets: [], trendFlows: [],
+          } } } });
+        }
         return r.fulfill({
           json: fail
             ? { errors: [{ message: "Cash flow offline" }] }
@@ -55,6 +67,7 @@ for (const width of [1280, 390]) {
                 },
               },
         });
+      }
       return r.fulfill({
         json: {
           data: {
@@ -81,6 +94,35 @@ for (const width of [1280, 390]) {
       });
     });
     await page.goto("/");
+    const calendar = page.getByRole("group", { name: "Cash flow calendar" });
+    const calendarButton = (name: string) => calendar.getByRole("button", { name, exact: true });
+    await expect(calendarButton("Sep")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText(/1\s*[–-]\s*30 Sept? 2026/)).toBeVisible();
+    await expect(calendarButton("Oct")).toBeEnabled();
+    await expect(calendarButton("Dec")).toBeDisabled();
+    await expect(calendarButton("Next year")).toBeDisabled();
+    await calendarButton("Previous year").click();
+    await expect(calendarButton("2025")).toBeVisible();
+    await expect(calendarButton("Sep")).toHaveAttribute("aria-pressed", "true");
+    await calendarButton("Dec").press("Enter");
+    await expect(calendarButton("Dec")).toBeFocused();
+    await expect(calendarButton("Dec")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText(/1\s*[–-]\s*31 Dec 2025/)).toBeVisible();
+    await calendarButton("Next year").click();
+    await expect(calendarButton("2026")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText(/1 Jan.*31 Dec 2026/)).toBeVisible();
+    const buttonBounds = await calendar.getByRole("button").evaluateAll(buttons =>
+      buttons.map(button => {
+        const { top, left, right } = button.getBoundingClientRect();
+        return { top, left, right };
+      }),
+    );
+    const rowCount = new Set(buttonBounds.map(({ top }) => top)).size;
+    if (width === 1280) expect(rowCount).toBe(1);
+    else expect(rowCount).toBeGreaterThan(1);
+    expect(buttonBounds.every(({ left, right }) => left >= 0 && right <= width)).toBe(true);
+    await page.getByRole("button", { name: "More cash flow periods" }).click();
+    await page.getByRole("button", { name: "Week", exact: true }).click();
     await page.getByRole("button", { name: /Net cash flow · EUR/ }).click();
     const income = page.getByRole("button", { name: /19 Oct 2026 Income/ });
     await income.focus();

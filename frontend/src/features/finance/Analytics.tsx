@@ -2,6 +2,7 @@ import { useId, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { graphql, type Row, type Snapshot } from "./client";
 import { rangeLabel, type Bucket } from "./CashFlowChart";
 import { CashPeriodControls } from "./CashPeriodControls";
+import { AnalyticsCalendar, previousCalendarMonth } from "./AnalyticsCalendar";
 import { CalendarFlowChart } from "./CalendarFlowChart";
 import { MoneyBreakdown } from "./MoneyBreakdown";
 import { WealthEstimateNote } from "./WealthEstimateNote";
@@ -9,7 +10,7 @@ import { CategoryIcon } from "./CategoryIcon";
 import { AnalyticsIcon } from "./AnalyticsIcon";
 import { AnalyticsLineChart } from "./AnalyticsLineChart";
 import { formatMoney } from "../accounts/money";
-import type { Period } from "./PeriodControls";
+import type { DateRange, Period } from "./PeriodControls";
 import type { OverviewData } from "./Overview";
 export { validRange } from "./PeriodControls";
 export function calendarDay(now = new Date()): string {
@@ -82,7 +83,7 @@ export function Analytics({
       return 1;
     }
   });
-  const [anchor, setAnchor] = useState<string>();
+  const [anchor, setAnchor] = useState<string | undefined>(() => previousCalendarMonth(today));
   const [custom, setCustom] = useState({
     start: `${today.slice(0, 7)}-01`,
     end: today,
@@ -166,13 +167,23 @@ export function Analytics({
     ]),
   ].sort();
   if (!currencies.length) currencies.push("EUR");
+  const resetPeriodSelection = () => {
+    setEntryOffset(0);
+    setSelected("");
+    setFocusSelection("");
+  };
   const navigate = (value: string, next: number) => {
-    if (value) {
-      setEntryOffset(0);
-      setSelected("");
-      setDirection(next);
-      setAnchor(value);
-    }
+    if (!value) return;
+    resetPeriodSelection();
+    setDirection(next);
+    setAnchor(value);
+  };
+  const changePeriod = (value: Period, date?: string, range?: DateRange) => {
+    resetPeriodSelection();
+    setDirection(date && date < (anchor || today) ? -1 : 1);
+    setPeriod(value);
+    setAnchor(date);
+    if (range) setCustom(range);
   };
   const finishDrag = (x: number, y: number) => {
     const start = drag.current;
@@ -227,6 +238,12 @@ export function Analytics({
       custom={custom}
       today={today}
       weekStart={weekStart}
+      calendar={<AnalyticsCalendar
+        period={period}
+        anchor={period === "custom" ? custom.end : anchor || today}
+        today={today}
+        onSelect={changePeriod}
+      />}
       onWeekStart={(value) => {
         setWeekStart(value);
         try {
@@ -234,31 +251,17 @@ export function Analytics({
         } catch {
           /* Storage may be disabled. */
         }
-        setEntryOffset(0);
-        setSelected("");
-        setAnchor(undefined);
+        resetPeriodSelection();
       }}
-      onPeriod={(value) => {
-        setEntryOffset(0);
-        setSelected("");
-        setDirection(1);
-        setPeriod(value);
-        setAnchor(undefined);
-      }}
-      onCustom={(range) => {
-        setEntryOffset(0);
-        setSelected("");
-        setCustom(range);
-        setPeriod("custom");
-        setAnchor(undefined);
-      }}
+      onPeriod={changePeriod}
+      onCustom={(range) => changePeriod("custom", undefined, range)}
     />
   );
   if (screen === "overview")
     return (
       <section className="analytics-dashboard" aria-label="Analytics overview">
         <div className="analytics-dashboard-header">
-          <span>{visible && rangeLabel(visible.start, visible.end)}</span>
+          <span aria-live="polite">{visible && rangeLabel(visible.start, visible.end)}</span>
           {controls}
         </div>
         {status}
