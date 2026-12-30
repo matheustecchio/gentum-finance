@@ -2,6 +2,7 @@ import { useUpdates } from "./Updates";
 import { summaryQuery, summarySnapshot, type SummaryResponse } from "./contract";
 import { About, SettingsIcon } from "./About";
 import { Appearance } from "./Appearance";
+import { AnalyticsSettings, useAnalyticsPreferences } from "./AnalyticsSettings";
 import { Budgets } from "./Budgets";
 import { Recurring } from "./Recurring";
 import { MAX_CSV_BYTES, useCSVImport } from "./CSVImport";
@@ -180,7 +181,7 @@ const tabs = [
   "Recurring",
   "Import & export",
 ];
-const sections = ["Appearance", "Accounts", "Categories", "Databases", "Security", "About"] as const;
+const sections = ["Appearance", "Analytics", "Accounts", "Categories", "Databases", "Security", "About"] as const;
 type SettingsSection = typeof sections[number];
 
 export function FinanceApp() {
@@ -218,6 +219,7 @@ function Wallet({
   }, [deleting]);
   const [collapsed, setCollapsed] = useState(false);
   const [tab, setTab] = useState("Analytics");
+  const [analyticsPreferences, setAnalyticsPreferences] = useAnalyticsPreferences();
   const [month] = useState(dublinMonth);
   const [data, setData] = useState<Snapshot>(empty);
   const [settings, setSettings] = useState<SettingsSection>();
@@ -474,7 +476,8 @@ function Wallet({
                 setTab("Transactions");
                 setNotice("");
                 window.scrollTo(0, 0);
-              }} snapshot={data} month={month} onManage={() => openSettings("Accounts")} />
+              }} snapshot={data} month={month} onManage={() => openSettings("Accounts")}
+                preferences={analyticsPreferences} />
             )}
             {loaded && !data.accounts.length && (
               <section className="panel empty">
@@ -513,6 +516,9 @@ function Wallet({
                 {notice && <p role="status" className="notice">{notice}</p>}
                 {error && <p role="alert" className="error">{error}</p>}
                 {settings === "Appearance" && <Appearance />}
+                {settings === "Analytics" && (
+                  <AnalyticsSettings preferences={analyticsPreferences} onChange={setAnalyticsPreferences} />
+                )}
                 {settings === "Accounts" && (
                   <>
                     <PrimaryCurrency />

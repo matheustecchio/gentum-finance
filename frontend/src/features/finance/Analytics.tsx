@@ -9,6 +9,8 @@ import { WealthEstimateNote } from "./WealthEstimateNote";
 import { CategoryIcon } from "./CategoryIcon";
 import { AnalyticsIcon } from "./AnalyticsIcon";
 import { AnalyticsLineChart } from "./AnalyticsLineChart";
+import { defaultAnalyticsPreferences, type AnalyticsPreferences } from "./AnalyticsSettings";
+import { GroupedSummaryBars } from "./GroupedSummaryBars";
 import { formatMoney } from "../accounts/money";
 import type { DateRange, Period } from "./PeriodControls";
 import type { OverviewData } from "./Overview";
@@ -58,6 +60,7 @@ const emptyTotal: Row = { income: "0", expense: "0", net: "0" };
 export function Analytics({
   snapshot,
   overview,
+  preferences = defaultAnalyticsPreferences,
   onInspect,
   onWealth,
   onManage,
@@ -65,6 +68,7 @@ export function Analytics({
   snapshot: Snapshot;
   month?: string;
   overview?: OverviewData;
+  preferences?: AnalyticsPreferences;
   onInspect?: (start: string, end: string, categoryId: string) => void;
   onWealth?: () => void;
   onManage?: () => void;
@@ -285,7 +289,9 @@ export function Analytics({
       onCustom={(range) => changePeriod("custom", undefined, range)}
     />
   );
-  if (screen === "overview")
+  if (screen === "overview") {
+    const spentBars = preferences.spentChart === "bars";
+    const combined = spentBars && preferences.combineSpentAndIncome;
     return (
       <section
         ref={dashboard}
@@ -302,23 +308,41 @@ export function Analytics({
           currencies.map((currency) => {
             const total =
               visible.totals.find((r) => r.currency === currency) || emptyTotal;
+            const plot = {
+              rows: visible.trendFlows || [],
+              buckets: visible.trendBuckets,
+              today: visible.today,
+              period,
+              currency,
+            };
+            const spent = (
+              <button
+                className="analytics-summary-card spent-summary"
+                onClick={() => open("expense")}
+              >
+                <span>Spent · {currency}</span>
+                <strong>{formatMoney(total.expense, currency)}</strong>
+                {!combined && <SummaryPlot {...plot} field={spentBars ? "expense" : "cumulativeExpense"} />}
+              </button>
+            );
+            const income = (
+              <button
+                className="analytics-summary-card income-summary"
+                onClick={() => open("income")}
+              >
+                <span>Income · {currency}</span>
+                <strong>{formatMoney(total.income, currency)}</strong>
+                {!combined && <SummaryPlot {...plot} field="income" />}
+              </button>
+            );
             return (
               <div className="analytics-summary-grid" key={currency}>
-                <button
-                  className="analytics-summary-card spent-summary"
-                  onClick={() => open("expense")}
-                >
-                  <span>Spent · {currency}</span>
-                  <strong>{formatMoney(total.expense, currency)}</strong>
-                  <SummaryPlot
-                    rows={visible.trendFlows || []}
-                    buckets={visible.trendBuckets}
-                    today={visible.today}
-                    period={period}
-                    currency={currency}
-                    field="cumulativeExpense"
-                  />
-                </button>
+                {combined ? (
+                  <section className="analytics-combined-summary" aria-label={`Spent and Income in ${currency}`}>
+                    <div className="analytics-combined-totals">{spent}{income}</div>
+                    <SummaryPlot {...plot} field="grouped" />
+                  </section>
+                ) : spent}
                 <section className="spending-list" aria-label={`Spending categories in ${currency}`}>
                   <header>
                     <h2>By category</h2>
@@ -335,22 +359,7 @@ export function Analytics({
                   {!visible.outgoing.some(row => row.currency === currency) &&
                     <p className="muted">No expenses in this period.</p>}
                 </section>
-                <button
-                  className="analytics-summary-card income-summary"
-                  onClick={() => open("income")}
-                >
-                  <span>Income · {currency}</span>
-                  <strong>{formatMoney(total.income, currency)}</strong>
-                  <SummaryPlot
-                    rows={visible.trendFlows || []}
-                    buckets={visible.trendBuckets}
-                    today={visible.today}
-                    period={period}
-                    currency={currency}
-                    field="income"
-                    bars
-                  />
-                </button>
+                {!combined && income}
                 <button
                   className="analytics-summary-card cash-summary"
                   onClick={() => open("cash")}
@@ -418,6 +427,7 @@ export function Analytics({
         )}
       </section>
     );
+  }
   return (
     <div
       ref={detail}
@@ -884,15 +894,13 @@ function SummaryPlot({
   field,
   today,
   period,
-  bars = false,
 }: {
   rows: Row[];
   buckets?: Bucket[];
   currency: string;
-  field: string;
+  field: "amount" | "cumulativeExpense" | "expense" | "income" | "grouped";
   today: string;
   period?: Period;
-  bars?: boolean;
 }) {
   const gradient = useId();
   const matching = rows.filter((row) => row.currency === currency);
@@ -900,21 +908,33 @@ function SummaryPlot({
     start: row.month || row.date,
     end: row.month || row.date,
   }));
-  const points = calendar.map((bucket) => {
-    const row = matching.find((row) => (row.month || row.date) === bucket.start);
-    if (bucket.start > today || row?.[field] === undefined) return { bucket };
-    try {
-      return { bucket, formatted: formatMoney(row[field], currency), value: BigInt(row[field]) };
-    } catch {
-      return { bucket };
-    }
-  });
-  const values = points.flatMap((point) => point.value === undefined ? [] : [point.value]);
+  const grouped = field === "grouped";
+  const bars = field === "expense" || field === "income";
+  const fields = grouped ? ["expense", "income"] as const : [field];
+  const byStart = new Map(matching.map((row) => [row.month || row.date, row]));
+  const slots = calendar.map((bucket) => ({
+    bucket,
+    amounts: fields.map((key) => {
+      const cents = byStart.get(bucket.start)?.[key];
+      if (bucket.start > today || cents === undefined) return undefined;
+      try {
+        const value = BigInt(cents);
+        if (grouped && value < 0n) return undefined;
+        return { formatted: formatMoney(cents, currency), value };
+      } catch {
+        return undefined;
+      }
+    }),
+  }));
+  const values = slots.flatMap(({ amounts }) =>
+    amounts.flatMap((amount) => amount ? [amount.value] : []));
   const low = values.reduce((a, b) => (a < b ? a : b), 0n),
     high = values.reduce((a, b) => (a > b ? a : b), 0n);
   const y = (value: bigint) => high === low
     ? 85 : 85 - Number(((value - low) * 7500n) / (high - low)) / 100;
+  const baseline = bars ? y(0n) : 85;
   const x = (index: number) => ((index + 0.5) * 500) / Math.max(1, calendar.length);
+  const barWidth = Math.min(18, 320 / Math.max(1, calendar.length));
   const monthly = calendar.some((bucket) =>
     Date.parse(bucket.end) - Date.parse(bucket.start) >= 20 * 86400000);
   const yearly = calendar.some((bucket) =>
@@ -930,17 +950,24 @@ function SummaryPlot({
   const ticks = new Set(Array.from({ length: tickCount }, (_, i) =>
     tickCount === 1 ? 0 : Math.round((i * (calendar.length - 1)) / (tickCount - 1))));
   const segments: string[][] = [];
-  points.forEach((point, index) => {
-    if (point.value === undefined) return;
-    if (index === 0 || points[index - 1].value === undefined) segments.push([]);
-    segments[segments.length - 1].push(`${x(index)},${y(point.value)}`);
+  if (!grouped && !bars) slots.forEach(({ amounts: [amount] }, index) => {
+    if (!amount) return;
+    if (!slots[index - 1]?.amounts[0]) segments.push([]);
+    segments[segments.length - 1].push(`${x(index)},${y(amount.value)}`);
   });
-  const chartName = field === "amount" ? "Wealth" : bars ? "Income" : "Spending";
+  const chartName = {
+    amount: "Wealth",
+    cumulativeExpense: "Spending",
+    expense: "Spent",
+    income: "Income",
+    grouped: "Spent and Income",
+  }[field];
   if (!calendar.length) return <small>No chart history yet.</small>;
   return (
-    <div className="summary-plot" role="img"
+    <div className="summary-plot" role={grouped ? "group" : "img"}
       aria-label={`${chartName}: ${rangeLabel(calendar[0].start, calendar[calendar.length - 1].end)}`}>
       <div className="summary-canvas">
+      {grouped ? <GroupedSummaryBars slots={slots} currency={currency} today={today} /> : <>
       <svg viewBox="0 0 500 100" preserveAspectRatio="none" aria-hidden="true">
         {!bars && (
           <>
@@ -958,24 +985,31 @@ function SummaryPlot({
             ))}
           </>
         )}
-        <line x1="0" x2="500" y1="85" y2="85" className="summary-baseline" />
-        {bars ? points.map((point, index) => point.value === undefined ? null : (
-          <rect key={point.bucket.start}
-            x={x(index) - Math.min(18, 320 / calendar.length) / 2}
-            y={y(point.value)} width={Math.min(18, 320 / calendar.length)}
-            height={Math.max(1, 85 - y(point.value))} rx="2" fill="var(--income-chart)">
-            <title>{rangeLabel(point.bucket.start, point.bucket.end)}: {point.formatted}</title>
-          </rect>
-        )) : segments.map((segment, index) => (
+        <line x1="0" x2="500" y1={baseline} y2={baseline} className="summary-baseline" />
+        {bars ? slots.map(({ bucket, amounts: [amount] }, index) => {
+          if (!amount) return null;
+          const income = field === "income";
+          const height = Math.max(1, Math.abs(baseline - y(amount.value)));
+          return (
+            <rect key={bucket.start}
+              x={x(index) - barWidth / 2}
+              y={amount.value > 0n ? baseline - height : baseline}
+              width={barWidth} height={height}
+              rx="2" fill={income ? "var(--income-chart)" : "var(--expense)"}>
+              <title>{rangeLabel(bucket.start, bucket.end)} {income ? "Income" : "Spent"}: {amount.formatted}</title>
+            </rect>
+          );
+        }) : segments.map((segment, index) => (
           <polyline key={index} points={segment.join(" ")} stroke="currentColor"
             fill="none" strokeWidth="2" vectorEffect="non-scaling-stroke" />
         ))}
       </svg>
-      {!bars && points.map((point, index) => point.value === undefined ? null : (
-        <span key={point.bucket.start} className="summary-point" aria-hidden="true"
-          style={{ left: `${x(index) / 5}%`, top: `${y(point.value)}%` }}
-          title={`${rangeLabel(point.bucket.start, point.bucket.end)}: ${point.formatted}`} />
+      {!bars && slots.map(({ bucket, amounts: [amount] }, index) => !amount ? null : (
+        <span key={bucket.start} className="summary-point" aria-hidden="true"
+          style={{ left: `${x(index) / 5}%`, top: `${y(amount.value)}%` }}
+          title={`${rangeLabel(bucket.start, bucket.end)}: ${amount.formatted}`} />
       ))}
+      </>}
       </div>
       <div className="summary-axis" aria-hidden="true"
         style={{ gridTemplateColumns: `repeat(${calendar.length}, minmax(0, 1fr))` }}>

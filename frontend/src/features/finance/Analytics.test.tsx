@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Analytics, calendarDay, validRange } from "./Analytics";
 import { bucketLabel } from "./CashFlowChart";
@@ -449,6 +450,153 @@ it("opens Spent and Income, switches chart styles and returns to the dashboard",
     await screen.findByRole("button", { name: /Spent · EUR/ }),
   ).toBeVisible();
 });
+it("uses individual daily expense and income in separate bars and restores cumulative Area", async () => {
+  const data = page();
+  data.trendFlows[0] = {
+    ...data.trendFlows[0], expense: "200", income: "100", cumulativeExpense: "500",
+  };
+  vi.stubGlobal("fetch", async () => Response.json({ data: { cashFlowPage: data } }));
+  const view = render(<Analytics snapshot={snapshot}
+    preferences={{ spentChart: "bars", combineSpentAndIncome: false }} />);
+  const spent = await screen.findByRole("img", { name: /^Spent:.*19 Oct/ });
+  const income = screen.getByRole("img", { name: /^Income:.*19 Oct/ });
+  expect(spent.querySelector("rect title")).toHaveTextContent(/Spent.*€2\.00/);
+  expect(income.querySelector("rect title")).toHaveTextContent(/Income.*€1\.00/);
+  view.rerender(<Analytics snapshot={snapshot}
+    preferences={{ spentChart: "area", combineSpentAndIncome: true }} />);
+  expect(screen.getByRole("img", { name: /^Spending:/ }).querySelector(".summary-point"))
+    .toHaveAttribute("title", expect.stringContaining("€5.00"));
+  expect(screen.getByRole("img", { name: /^Income:/ })).toBeVisible();
+});
+
+it("compares monthly bars on one scale per currency, leaves gaps and opens both metric details", async () => {
+  const data = page();
+  const yearly = {
+    ...data,
+    start: "2026-01-01",
+    end: "2026-12-31",
+    grouping: "month",
+    trendBuckets: Array.from({ length: 12 }, (_, i) => ({
+      start: `2026-${String(i + 1).padStart(2, "0")}-01`,
+      end: new Date(Date.UTC(2026, i + 1, 0)).toISOString().slice(0, 10),
+    })),
+    trendFlows: [
+      { month: "2026-01-01", currency: "EUR", expense: "9007199254740993", income: "18014398509481986", cumulativeExpense: "9007199254740993" },
+      { month: "2026-03-01", currency: "EUR", expense: "0", cumulativeExpense: "9007199254740993" },
+      { month: "2026-11-01", currency: "EUR", expense: "100", income: "300", cumulativeExpense: "9007199254741093" },
+      { month: "2026-01-01", currency: "USD", expense: "25", income: "50", cumulativeExpense: "25" },
+    ],
+    totals: [
+      { currency: "EUR", expense: "9007199254740993", income: "18014398509481986", net: "9007199254740993" },
+      { currency: "USD", expense: "25", income: "50", net: "25" },
+    ],
+  };
+  vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+    const { variables } = JSON.parse(String(init?.body));
+    return Response.json({ data: { cashFlowPage: variables.period === "year" ? yearly : data } });
+  });
+  render(<Analytics snapshot={snapshot}
+    preferences={{ spentChart: "bars", combineSpentAndIncome: true }} />);
+  await screen.findByRole("group", { name: /^Spent and Income:/ });
+  const calendar = within(screen.getByRole("group", { name: "Cash flow calendar" }));
+  const year = calendar.getByRole("button", { name: /^2026$/ });
+  fireEvent.click(year);
+  expect(year).toHaveAttribute("aria-pressed", "true");
+  const [eur, usd] = await screen.findAllByRole("group", { name: /^Spent and Income:.*Jan.*Dec/ });
+  const eurBars = eur.querySelectorAll(".summary-grouped-bar");
+  const usdBars = usd.querySelectorAll(".summary-grouped-bar");
+  const [spent, income] = eurBars;
+  expect(eurBars).toHaveLength(2);
+  expect(usdBars).toHaveLength(2);
+  expect(usdBars[1].getAttribute("height")).toBe("75");
+  expect(within(eur).getByRole("button", {
+    name: /Jan.*Spent: €90,071,992,547,409\.93.*Income: €180,143,985,094,819\.86/,
+  })).toBeInTheDocument();
+  expect(within(eur).getByRole("button", {
+    name: /Mar.*Spent: €0\.00.*Income: No data/,
+  })).toBeInTheDocument();
+  expect(within(eur).queryByRole("button", { name: /Feb|Nov/ })).toBeNull();
+  const zeroMarks = eur.querySelectorAll("line.summary-grouped-zero");
+  expect(zeroMarks).toHaveLength(1);
+  expect(zeroMarks[0].getAttribute("y1")).toBe(zeroMarks[0].getAttribute("y2"));
+  expect(eur.querySelectorAll(".summary-axis span")).toHaveLength(12);
+  expect(eur.querySelectorAll(".summary-axis .is-future")).toHaveLength(2);
+  expect(spent.getAttribute("fill")).not.toBe(income.getAttribute("fill"));
+  const height = (bar: Element) => Number(bar.getAttribute("height"));
+  const bottom = (bar: Element) => Number(bar.getAttribute("y")) + height(bar);
+  expect(height(income)).toBeCloseTo(height(spent) * 2);
+  expect(bottom(income)).toBe(bottom(spent));
+  expect(Number(spent.getAttribute("x")) + Number(spent.getAttribute("width")))
+    .toBeLessThanOrEqual(Number(income.getAttribute("x")));
+
+  const spentDetails = screen.getByRole("button", { name: /Spent · EUR/ });
+  expect(spentDetails).toHaveTextContent("€90,071,992,547,409.93");
+  fireEvent.click(spentDetails);
+  expect(screen.getByRole("heading", { name: "Spent" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Back to Analytics" }));
+  const incomeDetails = screen.getByRole("button", { name: /Income · EUR/ });
+  expect(incomeDetails).toHaveTextContent("€180,143,985,094,819.86");
+  fireEvent.click(incomeDetails);
+  expect(screen.getByRole("heading", { name: "Income" })).toBeVisible();
+});
+
+it("keeps a one-cent grouped bar proportional to a million-cent bar", async () => {
+  const data = page();
+  data.trendFlows[0] = {
+    ...data.trendFlows[0], expense: "1", income: "1000000",
+  };
+  vi.stubGlobal("fetch", async () => Response.json({ data: { cashFlowPage: data } }));
+  render(<Analytics snapshot={snapshot}
+    preferences={{ spentChart: "bars", combineSpentAndIncome: true }} />);
+  const chart = await screen.findByRole("group", { name: /^Spent and Income:/ });
+  const [spent, income] = chart.querySelectorAll(".summary-grouped-bar");
+  const height = (bar: Element) => Number(bar.getAttribute("height"));
+  expect(height(spent)).toBeGreaterThan(0);
+  expect(height(income) / height(spent)).toBeCloseTo(1_000_000);
+  expect(within(chart).getByRole("button", {
+    name: /19 Oct 2026.*Spent: €0\.01.*Income: €10,000\.00/,
+  })).toHaveAttribute("fill", "transparent");
+});
+
+it("inspects both exact amounts by keyboard and exposes a date-by-date table", async () => {
+  const data = page();
+  data.trendBuckets = data.buckets;
+  data.trendFlows.push({
+    ...data.trendFlows[0], month: "2026-10-21", expense: "0", income: "600",
+  });
+  vi.stubGlobal("fetch", async () => Response.json({ data: { cashFlowPage: data } }));
+  render(<Analytics snapshot={snapshot}
+    preferences={{ spentChart: "bars", combineSpentAndIncome: true }} />);
+  const chart = within(await screen.findByRole("group", { name: /^Spent and Income:/ }));
+  const first = chart.getByRole("button", {
+    name: /19 Oct 2026.*Spent: €1\.00.*Income: €90,071,992,547,409\.93/,
+  });
+  const last = chart.getByRole("button", {
+    name: /21 Oct 2026.*Spent: €0\.00.*Income: €6\.00/,
+  });
+  screen.getByRole("button", { name: /Income · EUR/ }).focus();
+  await userEvent.tab();
+  expect(first).toHaveFocus();
+  expect(screen.getByRole("tooltip", { hidden: true }))
+    .toHaveTextContent(/19 Oct 2026.*Spent: €1\.00.*Income: €90,071,992,547,409\.93/);
+  await userEvent.keyboard("{ArrowRight}");
+  expect(last).toHaveFocus();
+  expect(screen.getByRole("tooltip", { hidden: true })).toHaveTextContent(/21 Oct 2026.*Spent: €0\.00.*Income: €6\.00/);
+  await userEvent.keyboard("{Escape}");
+  expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
+  await userEvent.keyboard("{Enter}");
+  expect(screen.getByRole("tooltip", { hidden: true })).toHaveTextContent("€6.00");
+  await userEvent.tab();
+  expect(screen.getByRole("button", { name: /View all/ })).toHaveFocus();
+  expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
+
+  const table = chart.getByRole("table", { name: "Spent and Income amounts in EUR" });
+  expect(within(table).getByRole("row", { name: "19 Oct 2026 €1.00 €90,071,992,547,409.93" })).toBeInTheDocument();
+  expect(within(table).getByRole("row", { name: "20 Oct 2026 No data No data" })).toBeInTheDocument();
+  expect(within(table).getByRole("row", { name: "21 Oct 2026 €0.00 €6.00" })).toBeInTheDocument();
+  expect(within(table).queryByRole("row", { name: /22 Oct 2026/ })).toBeNull();
+});
+
 it("pages calendar months by keyboard across December and January", async () => {
   vi.setSystemTime(new Date("2026-01-21T12:00:00Z"));
   const december = { start: "2025-12-01", end: "2025-12-31", previous: "2025-11-30", next: "2026-01-01" };

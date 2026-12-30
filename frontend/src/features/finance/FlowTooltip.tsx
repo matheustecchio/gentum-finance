@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 export type FlowSelection = {
@@ -7,7 +7,6 @@ export type FlowSelection = {
   series: "income" | "expense" | "net";
 };
 
-// A portal keeps the tooltip above the bar without clipping in the scroll viewport.
 export function FlowTooltip({
   selection,
   id,
@@ -17,6 +16,22 @@ export function FlowTooltip({
   id: string;
   layoutKey: string;
 }) {
+  return (
+    <ChartTooltip anchor={selection.element} id={id} layoutKey={layoutKey}
+      className={`flow-tooltip-${selection.series}`}>
+      {selection.value}
+    </ChartTooltip>
+  );
+}
+
+// A portal keeps the tooltip above its target without clipping in the scroll viewport.
+export function ChartTooltip({ anchor, id, layoutKey, className, children }: {
+  anchor: SVGRectElement;
+  id: string;
+  layoutKey: string;
+  className: string;
+  children: ReactNode;
+}) {
   const [box, setBox] = useState<{
     left: number;
     top: number;
@@ -25,8 +40,8 @@ export function FlowTooltip({
   const [tooltip, setTooltip] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const update = () => {
-      const bar = selection.element.getBoundingClientRect();
-      const viewport = selection.element
+      const bar = anchor.getBoundingClientRect();
+      const viewport = anchor
         .closest(".flow-viewport")
         ?.getBoundingClientRect();
       const leftEdge = Math.max(8, viewport?.left ?? 8);
@@ -72,13 +87,13 @@ export function FlowTooltip({
       window.removeEventListener("resize", update);
       observer?.disconnect();
     };
-  }, [selection, tooltip, layoutKey]);
+  }, [anchor, tooltip, layoutKey, children]);
   return createPortal(
     <div
       ref={setTooltip}
       id={id}
       role="tooltip"
-      className={`flow-tooltip flow-tooltip-${selection.series}`}
+      className={`flow-tooltip ${className}`}
       style={{
         position: "fixed",
         visibility: box ? "visible" : "hidden",
@@ -88,7 +103,7 @@ export function FlowTooltip({
         maxWidth: box?.width,
       }}
     >
-      {selection.value}
+      {children}
     </div>,
     document.body,
   );

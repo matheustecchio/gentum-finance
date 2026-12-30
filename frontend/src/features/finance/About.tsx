@@ -4,6 +4,7 @@ import { Brand } from "../../app/Brand";
 
 const icons = {
   Appearance: "M12 3a9 9 0 1 0 0 18 2 2 0 0 0 1.6-3.2A2.4 2.4 0 0 1 15.5 14H18c5 0 4-11-6-11ZM7 11h.5M10 7.5h.5M15 8h.5M7.5 15h.5",
+  Analytics: "M4 20V10h4v10zM10 20V4h4v16zM16 20v-8h4v8z",
   Accounts: "M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM2 10h20M6 15h4",
   Categories: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   Databases: "M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0Zm0 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0",

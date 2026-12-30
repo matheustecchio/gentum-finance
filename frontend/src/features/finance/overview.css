@@ -607,6 +607,15 @@ main.analytics-main {
 .summary-plot { width: 100%; min-width: 0; margin-top: auto; color: var(--series-color, var(--assets)); }
 .summary-plot svg { display: block; width: 100%; height: 90px; overflow: visible; }
 .summary-baseline { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.summary-grouped-zero { stroke: var(--muted); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.summary-grouped-target { cursor: pointer; }
+.summary-grouped-target:focus-visible {
+  outline: none;
+  fill: var(--chart-muted);
+  fill-opacity: .18;
+}
+.summary-grouped-tooltip { color: var(--text); text-align: left; }
+.summary-grouped-tooltip span { display: block; }
 .summary-axis { display: grid; width: 100%; margin-top: 4px; color: var(--muted); font-size: clamp(.6rem, .9vw, .75rem); font-weight: 400; }
 .summary-axis span { text-align: center; white-space: nowrap; min-width: 0; }
 .summary-axis .is-future { color: var(--muted); }

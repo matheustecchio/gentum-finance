@@ -8,7 +8,10 @@ Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
     this.open = true;
   },
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  window.localStorage.removeItem("gentum:analytics");
+  vi.unstubAllGlobals();
+});
 const account = {
   id: "a",
   name: "Wallet",
@@ -82,6 +85,83 @@ function ledger(
     },
   };
 }
+
+it("applies Analytics chart preferences immediately and restores them after remount", async () => {
+  const { fetcher } = ledger([account], [category]);
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (JSON.parse(String(init?.body ?? "{}")).query?.includes("cashFlowPage")) {
+      return Response.json({
+        data: {
+          cashFlowPage: {
+            start: "2026-10-01", end: "2026-10-31", today: "2026-10-21",
+            grouping: "month", previous: "", next: "", buckets: [], flows: [],
+            selectedStart: "2026-10-01", selectedEnd: "2026-10-31",
+            totals: [{ currency: "EUR", expense: "100", income: "200", net: "100" }],
+            incoming: [], outgoing: [], entries: [],
+            trendBuckets: [{ start: "2026-10-19", end: "2026-10-19" }],
+            trendFlows: [{ month: "2026-10-19", currency: "EUR", expense: "100", income: "200", cumulativeExpense: "100", cumulativeIncome: "200" }],
+          },
+        },
+      });
+    }
+    return fetcher(url, init);
+  });
+  const openAnalyticsSettings = async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const dialog = screen.getByRole("dialog", { name: "Settings" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Analytics" }));
+    return within(dialog);
+  };
+  const initial = render(<FinanceApp />);
+  expect(await screen.findByRole("img", { name: /^Spending:/ })).toBeVisible();
+  const settings = await openAnalyticsSettings();
+  const spentChart = settings.getByRole("combobox", { name: "Spent chart" });
+  expect(spentChart).toHaveDisplayValue("Area");
+  expect(settings.queryByRole("checkbox", { name: "Combine Spent and Income" })).toBeNull();
+  await userEvent.selectOptions(spentChart, "Bars");
+  const combine = settings.getByRole("checkbox", { name: "Combine Spent and Income" });
+  expect(combine).not.toBeChecked();
+  await userEvent.click(combine);
+  await userEvent.click(settings.getByRole("button", { name: "Close settings" }));
+  expect(screen.getByRole("group", { name: /^Spent and Income:/ })).toBeVisible();
+
+  await userEvent.click(screen.getByRole("button", { name: "Transactions" }));
+  await userEvent.click(within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", { name: "Analytics" }));
+  expect(await screen.findByRole("group", { name: /^Spent and Income:/ })).toBeVisible();
+  initial.unmount();
+  render(<FinanceApp />);
+  expect(await screen.findByRole("group", { name: /^Spent and Income:/ })).toBeVisible();
+  const restored = await openAnalyticsSettings();
+  expect(restored.getByRole("checkbox", { name: "Combine Spent and Income" })).toBeChecked();
+  await userEvent.selectOptions(restored.getByRole("combobox", { name: "Spent chart" }), "Area");
+  expect(restored.queryByRole("checkbox", { name: "Combine Spent and Income" })).toBeNull();
+  await userEvent.click(restored.getByRole("button", { name: "Close settings" }));
+  expect(screen.getByRole("img", { name: /^Spending:/ })).toBeVisible();
+  expect(screen.getByRole("img", { name: /^Income:/ })).toBeVisible();
+  expect(screen.queryByRole("group", { name: /^Spent and Income:/ })).toBeNull();
+});
+
+it.each([
+  ["{", "Area"],
+  ["null", "Area"],
+  ['{"spentChart":"pie","combineSpentAndIncome":true}', "Area"],
+  ['{"spentChart":"bars","combineSpentAndIncome":"true"}', "Bars"],
+])(
+  "uses safe defaults for malformed Analytics preferences (%s)",
+  async (stored, chart) => {
+    localStorage.setItem("gentum:analytics", stored);
+    ledger([account], [category]);
+    render(<FinanceApp />);
+    await userEvent.click(await screen.findByRole("button", { name: "Settings" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Settings" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Analytics" }));
+    const spentChart = dialog.getByRole("combobox", { name: "Spent chart" });
+    expect(spentChart).toHaveDisplayValue(chart);
+    await userEvent.selectOptions(spentChart, "Bars");
+    expect(dialog.getByRole("checkbox", { name: "Combine Spent and Income" })).not.toBeChecked();
+  },
+);
+
 for (const [hasAccount, hasCategory] of [
   [false, false],
   [false, true],
