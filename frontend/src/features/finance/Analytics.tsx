@@ -2,6 +2,7 @@ import { useId, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { graphql, type Row, type Snapshot } from "./client";
 import { rangeLabel, type Bucket } from "./CashFlowChart";
 import { CashPeriodControls } from "./CashPeriodControls";
+import { AnalyticsCalendar, previousCalendarMonth } from "./AnalyticsCalendar";
 import { CalendarFlowChart } from "./CalendarFlowChart";
 import { MoneyBreakdown } from "./MoneyBreakdown";
 import { WealthEstimateNote } from "./WealthEstimateNote";
@@ -9,7 +10,7 @@ import { CategoryIcon } from "./CategoryIcon";
 import { AnalyticsIcon } from "./AnalyticsIcon";
 import { AnalyticsLineChart } from "./AnalyticsLineChart";
 import { formatMoney } from "../accounts/money";
-import type { Period } from "./PeriodControls";
+import type { DateRange, Period } from "./PeriodControls";
 import type { OverviewData } from "./Overview";
 export { validRange } from "./PeriodControls";
 export function calendarDay(now = new Date()): string {
@@ -45,6 +46,12 @@ export interface CashPage {
   comparisonFlows?: Row[];
 }
 type Screen = "overview" | "cash" | "income" | "expense";
+type ReportLayout = {
+  screen: Screen;
+  height: number;
+  chartHeight: number;
+  hasBucketSelection: boolean;
+};
 const query =
   "query CashFlowPage($period:String!,$weekStart:Int!,$anchor:String,$start:String,$end:String,$selected:String,$categoryId:String,$offset:Int){cashFlowPage(period:$period,weekStart:$weekStart,anchor:$anchor,start:$start,end:$end,selected:$selected,categoryId:$categoryId,offset:$offset)}";
 const emptyTotal: Row = { income: "0", expense: "0", net: "0" };
@@ -82,7 +89,7 @@ export function Analytics({
       return 1;
     }
   });
-  const [anchor, setAnchor] = useState<string>();
+  const [anchor, setAnchor] = useState<string | undefined>(() => previousCalendarMonth(today));
   const [custom, setCustom] = useState({
     start: `${today.slice(0, 7)}-01`,
     end: today,
@@ -94,11 +101,18 @@ export function Analytics({
   const [width, setWidth] = useState(900);
   const [offset, setOffset] = useState(0);
   const [direction, setDirection] = useState(1);
+  const dashboard = useRef<HTMLElement>(null);
+  const detail = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
+  const lastLayout = useRef<ReportLayout>(undefined);
   const drag = useRef<{ x: number; y: number } | undefined>(undefined);
   const suppressClick = useRef(false);
   const requestKey = `${entryOffset}:${category?.categoryId || ""}:${selected}:${period}:${weekStart}:${anchor || today}:${period === "custom" ? `${custom.start}:${custom.end}` : ""}:${today}`;
   const visible = pageKey === requestKey ? page : undefined;
+  // Keep the calendar in place while the report and its interactive content are unavailable.
+  const loadingLayout = !visible && lastLayout.current?.screen === screen
+    ? lastLayout.current
+    : undefined;
   useEffect(() => {
     const update = () => setToday(calendarDay());
     const timer = window.setInterval(update, 60_000);
@@ -148,17 +162,29 @@ export function Analytics({
     entryOffset,
   ]);
   useLayoutEffect(() => {
+    const report = dashboard.current || detail.current;
     const element = viewport.current;
-    if (!element) return;
-    const update = () => setWidth(element.clientWidth || 900);
+    if (!report) return;
+    const update = () => {
+      if (element) setWidth(element.clientWidth || 900);
+      if (visible) {
+        lastLayout.current = {
+          screen,
+          height: report.getBoundingClientRect().height,
+          chartHeight: element?.getBoundingClientRect().height ?? 0,
+          hasBucketSelection: !!selected,
+        };
+      }
+    };
     update();
     const observer =
       typeof ResizeObserver === "undefined"
         ? undefined
         : new ResizeObserver(update);
-    observer?.observe(element);
+    observer?.observe(report);
+    if (element) observer?.observe(element);
     return () => observer?.disconnect();
-  }, [!!visible, screen]);
+  }, [!!visible, screen, !!selected]);
   const currencies = [
     ...new Set([
       ...snapshot.accounts.map((a) => a.currency),
@@ -166,13 +192,23 @@ export function Analytics({
     ]),
   ].sort();
   if (!currencies.length) currencies.push("EUR");
+  const resetPeriodSelection = () => {
+    setEntryOffset(0);
+    setSelected("");
+    setFocusSelection("");
+  };
   const navigate = (value: string, next: number) => {
-    if (value) {
-      setEntryOffset(0);
-      setSelected("");
-      setDirection(next);
-      setAnchor(value);
-    }
+    if (!value) return;
+    resetPeriodSelection();
+    setDirection(next);
+    setAnchor(value);
+  };
+  const changePeriod = (value: Period, date?: string, range?: DateRange) => {
+    resetPeriodSelection();
+    setDirection(date && date < (anchor || today) ? -1 : 1);
+    setPeriod(value);
+    setAnchor(date);
+    if (range) setCustom(range);
   };
   const finishDrag = (x: number, y: number) => {
     const start = drag.current;
@@ -227,6 +263,15 @@ export function Analytics({
       custom={custom}
       today={today}
       weekStart={weekStart}
+      calendar={(closeMenu) => <AnalyticsCalendar
+        period={period}
+        anchor={period === "custom" ? custom.end : anchor || today}
+        today={today}
+        onSelect={(value, date) => {
+          closeMenu();
+          changePeriod(value, date);
+        }}
+      />}
       onWeekStart={(value) => {
         setWeekStart(value);
         try {
@@ -234,31 +279,22 @@ export function Analytics({
         } catch {
           /* Storage may be disabled. */
         }
-        setEntryOffset(0);
-        setSelected("");
-        setAnchor(undefined);
+        resetPeriodSelection();
       }}
-      onPeriod={(value) => {
-        setEntryOffset(0);
-        setSelected("");
-        setDirection(1);
-        setPeriod(value);
-        setAnchor(undefined);
-      }}
-      onCustom={(range) => {
-        setEntryOffset(0);
-        setSelected("");
-        setCustom(range);
-        setPeriod("custom");
-        setAnchor(undefined);
-      }}
+      onPeriod={changePeriod}
+      onCustom={(range) => changePeriod("custom", undefined, range)}
     />
   );
   if (screen === "overview")
     return (
-      <section className="analytics-dashboard" aria-label="Analytics overview">
+      <section
+        ref={dashboard}
+        className="analytics-dashboard"
+        aria-label="Analytics overview"
+        style={{ minHeight: loadingLayout?.height }}
+      >
         <div className="analytics-dashboard-header">
-          <span>{visible && rangeLabel(visible.start, visible.end)}</span>
+          <span aria-live="polite">{visible && rangeLabel(visible.start, visible.end)}</span>
           {controls}
         </div>
         {status}
@@ -383,7 +419,11 @@ export function Analytics({
       </section>
     );
   return (
-    <div className={`analytics-detail mode-${screen}`}>
+    <div
+      ref={detail}
+      className={`analytics-detail mode-${screen}`}
+      style={{ minHeight: loadingLayout?.height }}
+    >
       <div className="analytics-detail-heading">
         <button
           className="analytics-back"
@@ -454,10 +494,11 @@ export function Analytics({
             Clear category
           </button>
         )}
-        {status}
+        {loadingLayout?.chartHeight ? <div className="analytics-pending-status">{status}</div> : status}
         <div
           ref={viewport}
           className="flow-viewport calendar-viewport"
+          style={{ minHeight: loadingLayout?.chartHeight }}
           role="group"
           aria-label="Cash flow period navigation"
           tabIndex={0}
@@ -637,8 +678,12 @@ export function Analytics({
             </div>
           )}
         </div>
-        {selected && (
-          <button className="analytics-clear" onClick={() => setSelected("")}>
+        {(selected || loadingLayout?.hasBucketSelection) && (
+          <button
+            className="analytics-clear"
+            style={{ visibility: selected ? undefined : "hidden" }}
+            onClick={() => setSelected("")}
+          >
             Show full period
           </button>
         )}

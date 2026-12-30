@@ -64,6 +64,12 @@ for (const width of [1280, 390, 320]) {
       d.setUTCDate(d.getUTCDate() + offset);
       return d.toISOString().slice(0, 10);
     };
+    const year = Number(today.slice(0, 4));
+    const calendarMonth = (date: Date) => new Intl.DateTimeFormat("en-US", {
+      month: "short", timeZone: "UTC",
+    }).format(date);
+    const currentMonth = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
+    const previousMonth = new Date(Date.UTC(year, currentMonth.getUTCMonth() - 1, 1));
     const summary = (
       await gql(`{financeSummary(month:"${today.slice(0, 7)}")}`)
     ).data.financeSummary;
@@ -112,6 +118,28 @@ for (const width of [1280, 390, 320]) {
     await expect(page.locator(".summary-flow-bars i").first()).toHaveCSS("background-color", "rgb(101, 214, 160)");
     await expect(page.locator(".summary-flow-bars i").last()).toHaveCSS("background-color", "rgb(255, 130, 144)");
     await expect(page.locator("main")).toHaveCSS("max-width", "none");
+    const calendar = page.getByRole("group", { name: "Cash flow calendar" });
+    const yearButton = (value: number) => calendar.getByRole("button", { name: String(value), exact: true });
+    const monthButton = (date: Date) => calendar.getByRole("button", { name: calendarMonth(date), exact: true });
+    await expect(yearButton(previousMonth.getUTCFullYear())).toBeVisible();
+    await expect(monthButton(previousMonth)).toHaveAttribute("aria-pressed", "true");
+    await calendar.getByRole("button", { name: "Previous year" }).click();
+    await expect(yearButton(previousMonth.getUTCFullYear() - 1)).toBeVisible();
+    await expect(monthButton(previousMonth)).toHaveAttribute("aria-pressed", "true");
+    await calendar.getByRole("button", { name: "Next year" }).click();
+    if (previousMonth.getUTCFullYear() < year) {
+      await calendar.getByRole("button", { name: "Next year" }).click();
+      await expect(yearButton(year)).toHaveAttribute("aria-pressed", "true");
+    }
+    await expect(calendar.getByRole("button", { name: "Next year" })).toBeDisabled();
+    await expect(monthButton(currentMonth)).toBeEnabled();
+    expect(await calendar.evaluate(group =>
+      [...group.querySelectorAll("button")].every(button => {
+        const { left, right } = button.getBoundingClientRect();
+        return left >= 0 && right <= innerWidth;
+      }),
+    )).toBe(true);
+    await page.getByRole("button", { name: "More cash flow periods" }).click();
     await page.getByRole("button", { name: "Semester", exact: true }).click();
     const firstMonth = Number(today.slice(5, 7)) <= 6 ? 0 : 6;
     const months = Array.from({ length: 6 }, (_, index) => new Intl.DateTimeFormat("en-IE", {
@@ -137,6 +165,7 @@ for (const width of [1280, 390, 320]) {
     await page.getByRole("button", { name: /Net cash flow · EUR/ }).click();
     await expect(page.locator(".cash-net")).toHaveCSS("color", "rgb(134, 180, 255)");
     const cash = page.locator(".cash-chart");
+    await cash.getByRole("button", { name: "More cash flow periods" }).click();
     await cash.getByRole("button", { name: "Week", exact: true }).click();
     await expect(cash.locator(".calendar-slot")).toHaveCount(7);
     await expect(cash.locator(".calendar-label").first()).toHaveText(
@@ -159,9 +188,8 @@ for (const width of [1280, 390, 320]) {
     await expect(
       page.getByRole("heading", { name: "Transactions", exact: true }),
     ).toHaveCount(0);
-    await cash.getByRole("button", { name: "Year", exact: true }).click();
+    await yearButton(year).click();
     await expect(cash.locator(".calendar-slot")).toHaveCount(12);
-    const year = Number(today.slice(0, 4));
     await expect(cash.locator(".cash-page-navigation")).toContainText(
       String(year),
     );

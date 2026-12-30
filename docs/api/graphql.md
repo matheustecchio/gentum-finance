@@ -310,19 +310,28 @@ ownership. SQL sums remain numeric until checked against signed int64 cents.
 Currencies stay separate. Linked internal transfers, opening balances,
 unposted schedules and other owners never become income or expense.
 
-Overview opens a dark summary dashboard for the current month. Its cards open
+Analytics opens on the previous calendar month in Europe/Dublin, including
+December of the previous year when opened in January. Its cards open
 Spent, Income, Net cash flow and Total Wealth. Spent and Income offer line,
 bar and category charts; category rows open dated transactions. Money In and
 Money Out show amounts, counts and shares, with See all for longer rankings.
-The primary selector is 1W/1M/6M/1Y with a sliding indicator. Three dots open
-Quarter, five years, All, Custom and Monday/Sunday week settings. The week
-preference is saved locally when browser storage is available. Custom opens
+The calendar shows a clickable year between year arrows, followed by month
+shortcuts. The year button opens the full January–December report. The arrows
+carry the selected month into the destination year when available and open the
+annual report otherwise. Years before 1900 and future months and years are
+unavailable. The current month and empty historical months are selectable.
+The displayed date range comes from the active report.
+Three dots open Week, Quarter, Semester, five years, All, Custom and
+Monday/Sunday week settings. The week preference is saved locally when browser
+storage is available. Custom opens
 a centered modal with a dimmed backdrop; Cancel/Escape preserves the prior
 range and focus returns to the three-dot button. Reduced-motion settings
 disable animation. Failed requests offer retry, and stale responses are ignored.
 
 `wealthCalendar(period: String!, weekStart: Int = 1, anchor: String,
-start: String, end: String): FinanceData` shares these calendar-page controls.
+start: String, end: String): FinanceData` uses the same period and anchor
+parameters. Total Wealth provides period shortcuts for Week, Month, Semester
+and Year, with the remaining periods in the three-dot menu.
 It returns the existing wealth history/conversion contract plus start/end and
 previous/next anchors. Observations sample days through 63 dates, then month
 ends, clipping the current observation range through today. Current wealth
